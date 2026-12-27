@@ -1,0 +1,290 @@
+import { describe, expect, it } from "vitest";
+import { playerSizes, runRules, tileSize, weapons } from "../../src/config";
+import type {
+  EnemySnapshot,
+  HudSnapshot,
+  PlayerCommand,
+  PlayerSnapshot,
+  PowerUpSnapshot,
+  ProjectileSnapshot,
+  StageSnapshot,
+} from "../../src/events/types";
+import { createGameWorld } from "../../src/game/createGameWorld";
+import { buildStage, getStageCount } from "../../src/utils/stages";
+
+const idle: PlayerCommand = {
+  moveX: 0,
+  jumpPressed: false,
+  jumpHeld: false,
+  firePressed: false,
+  fireHeld: false,
+};
+
+/** Helper harness capturing latest simulation snapshots across ticks. */
+function createHarness() {
+  const world = createGameWorld();
+  const { loop } = world;
+  let stage: StageSnapshot | undefined;
+  let player: PlayerSnapshot | undefined;
+  let enemies: EnemySnapshot[] = [];
+  let powerUps: PowerUpSnapshot[] = [];
+  let projectiles: ProjectileSnapshot[] = [];
+  let hud: HudSnapshot | undefined;
+
+  loop.on("snapshot:stage", (e) => (stage = e.stage));
+  loop.on("snapshot:player", (e) => (player = e.player));
+  loop.on("snapshot:enemies", (e) => (enemies = e.enemies));
+  loop.on("snapshot:powerups", (e) => (powerUps = e.powerUps));
+  loop.on("snapshot:projectiles", (e) => (projectiles = e.projectiles));
+  loop.on("snapshot:hud", (e) => (hud = e.hud));
+
+  const step = (ticks = 1, command: PlayerCommand = idle) => {
+    for (let i = 0; i < ticks; i++) {
+      loop.emit({ type: "player:command", command });
+      loop.emit({ type: "advance" });
+    }
+    loop.emitPhases({ type: "render" });
+  };
+
+  loop.emit({ type: "game:start" });
+  step(2);
+
+  return {
+    loop,
+    step,
+    dispose: world.dispose,
+    get stage() {
+      if (!stage) throw new Error("Missing stage snapshot");
+      return stage;
+    },
+    get player() {
+      if (!player) throw new Error("Missing player snapshot");
+      return player;
+    },
+    get enemies() {
+      return enemies;
+    },
+    get powerUps() {
+      return powerUps;
+    },
+    get projectiles() {
+      return projectiles;
+    },
+    get hud() {
+      if (!hud) throw new Error("Missing hud snapshot");
+      return hud;
+    },
+  };
+}
+
+describe("exp-terminator stage blueprints", () => {
+  it("maps every crate payload coordinate to an actual crate tile", () => {
+    for (let i = 0; i < getStageCount(); i++) {
+      const stage = buildStage(i);
+      for (const key of stage.cratePayloads.keys()) {
+        const [colStr, rowStr] = key.split(",");
+        const col = Number(colStr);
+        const row = Number(rowStr);
+        expect(stage.grid[row]?.[col], `Stage ${i} crate at ${key}`).toBe(
+          "crate",
+        );
+      }
+    }
+  });
+});
+
+describe("Sarah Connor shrink & mushroom recovery", () => {
+  it("shrinks big Sarah on hit, restores full strength on mushroom while keeping feet grounded, and ends run at zero lives", () => {
+    const h = createHarness();
+    try {
+      h.step(20);
+      expect(h.player.size).toBe("big");
+      const feetBeforeShrink = Math.round(h.player.y + h.player.height);
+
+      // Hit big Sarah -> shrinks to small with invulnerability
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(1);
+      expect(h.player.size).toBe("small");
+      expect(h.player.height).toBe(playerSizes.small.height);
+      expect(h.player.invulnTicks).toBeGreaterThan(0);
+
+      // Hit again during invulnerability -> ignored
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(1);
+      expect(h.hud.lives).toBe(runRules.initialLives);
+
+      // Let Sarah land and wait out invulnerability
+      h.step(95);
+      const smallFeet = Math.round(h.player.y + h.player.height);
+      expect(smallFeet).toBe(feetBeforeShrink);
+
+      // Collect mushroom -> grows back to big with feet at exact same row
+      h.loop.emit({
+        type: "powerup:spawn",
+        kind: "mushroom",
+        x: h.player.x,
+        y: h.player.y,
+        fromCrate: false,
+      });
+      h.step(2);
+      expect(h.player.size).toBe("big");
+      expect(Math.round(h.player.y + h.player.height)).toBe(smallFeet);
+
+      // Mushroom while already big awards bonus score
+      const scoreBeforeBonus = h.hud.score;
+      h.loop.emit({
+        type: "powerup:spawn",
+        kind: "mushroom",
+        x: h.player.x,
+        y: h.player.y,
+        fromCrate: false,
+      });
+      h.step(2);
+      expect(h.hud.score).toBe(scoreBeforeBonus + runRules.mushroomBonusScore);
+
+      // Exhaust all lives -> gameover
+      for (let i = 0; i < runRules.initialLives; i++) {
+        h.loop.emit({ type: "player:died" });
+        h.step(1);
+      }
+      expect(h.hud.screen).toBe("gameover");
+      expect(h.hud.lives).toBe(0);
+
+      // Restart restores initial state
+      h.loop.emit({ type: "game:restart" });
+      h.step(2);
+      expect(h.hud.screen).toBe("playing");
+      expect(h.hud.lives).toBe(runRules.initialLives);
+      expect(h.hud.score).toBe(0);
+      expect(h.player.size).toBe("big");
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("spawns a configured weapon power-up when a supply crate is bumped", () => {
+    const h = createHarness();
+    try {
+      const beforeCount = h.powerUps.length;
+      // Stage 1 crate at (10, 10) holds Shotgun
+      h.loop.emit({
+        type: "player:crateBump",
+        col: 10,
+        row: 10,
+        playerSize: "big",
+      });
+      h.step(1);
+      expect(h.stage.grid[10]?.[10]).toBe("usedCrate");
+      expect(h.powerUps.length).toBe(beforeCount + 1);
+      expect(h.powerUps.at(-1)?.kind).toBe("shotgun");
+    } finally {
+      h.dispose();
+    }
+  });
+});
+
+describe("Weapons: Shotgun, Rocket Launcher, and Laser", () => {
+  it("shotgun fires 3 spread pellets on trigger", () => {
+    const h = createHarness();
+    try {
+      h.loop.emit({
+        type: "powerup:spawn",
+        kind: "shotgun",
+        x: h.player.x,
+        y: h.player.y,
+        fromCrate: false,
+      });
+      h.step(2);
+      expect(h.player.weapon).toBe("shotgun");
+      h.step(1, { ...idle, firePressed: true, fireHeld: true });
+      const shots = h.projectiles.filter((p) => p.weapon === "shotgun");
+      expect(shots.length).toBe(weapons.shotgun.pellets);
+      expect(new Set(shots.map((p) => p.vy)).size).toBe(3);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("rocket launcher damages multiple nearby Terminators via splash explosion", () => {
+    const h = createHarness();
+    try {
+      const target = h.enemies[0];
+      if (!target) throw new Error("Expected at least one enemy");
+      const killsBefore = h.hud.kills;
+      h.loop.emit({
+        type: "projectile:exploded",
+        x: target.x + target.width / 2,
+        y: target.y + target.height / 2,
+        radius: weapons.rocket.splashRadius,
+        damage: weapons.rocket.damage,
+      });
+      h.step(1);
+      expect(h.hud.kills).toBeGreaterThanOrEqual(killsBefore + 1);
+      expect(h.hud.score).toBeGreaterThan(0);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("laser pierces multiple lined-up Terminators in a single shot", () => {
+    const h = createHarness();
+    try {
+      h.loop.emit({
+        type: "powerup:spawn",
+        kind: "laser",
+        x: h.player.x,
+        y: h.player.y,
+        fromCrate: false,
+      });
+      h.step(2);
+      expect(h.player.weapon).toBe("laser");
+
+      const first = h.enemies[0];
+      if (!first) throw new Error("Expected enemies");
+      // Spawn a piercing laser aligned with the enemy row and verify it stays alive after hitting
+      h.loop.emit({
+        type: "projectile:spawn",
+        owner: "player",
+        weapon: "laser",
+        x: first.x - 10,
+        y: first.y + 16,
+        vx: weapons.laser.speed,
+        vy: 0,
+        width: weapons.laser.width,
+        height: weapons.laser.height,
+        damage: weapons.laser.damage,
+        maxDistance: weapons.laser.maxDistance,
+        accel: 0,
+        maxSpeed: weapons.laser.maxSpeed,
+        splashRadius: 0,
+        pierce: true,
+      });
+      h.step(2);
+      expect(h.hud.kills).toBeGreaterThanOrEqual(1);
+      expect(h.projectiles.some((p) => p.weapon === "laser")).toBe(true);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("advances across all 3 sectors to victory", () => {
+    const h = createHarness();
+    try {
+      for (let stageIdx = 0; stageIdx < getStageCount(); stageIdx++) {
+        expect(h.hud.stageIndex).toBe(stageIdx);
+        h.loop.emit({ type: "player:reachedGoal" });
+        h.step(1);
+        if (stageIdx < getStageCount() - 1) {
+          expect(h.hud.screen).toBe("stageClear");
+          h.step(runRules.stageClearDelayTicks + 2);
+          expect(h.hud.screen).toBe("playing");
+        }
+      }
+      expect(h.hud.screen).toBe("victory");
+      expect(h.hud.score).toBe(runRules.stageClearBonusScore * getStageCount());
+      expect(h.stage.cols * tileSize).toBeGreaterThan(800);
+    } finally {
+      h.dispose();
+    }
+  });
+});

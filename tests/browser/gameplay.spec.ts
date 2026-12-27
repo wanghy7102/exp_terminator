@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+
+test("player can start, move, jump, fire, pause, and resume cleanly", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+
+  await page.goto("http://127.0.0.1:4174/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByRole("button", { name: "Start Mission" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Start Mission" }).click();
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+  await expect(canvas).toHaveAttribute("data-player-size", "big");
+  await expect(canvas).toHaveAttribute("data-weapon", "pistol");
+
+  const startX = Number(await canvas.getAttribute("data-player-x"));
+  await page.keyboard.down("KeyD");
+  await page.keyboard.down("KeyF");
+  await page.keyboard.press("Space");
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-player-x")))
+    .toBeGreaterThan(startX + 60);
+  await page.keyboard.up("KeyD");
+  await page.keyboard.up("KeyF");
+
+  await page.keyboard.press("Escape");
+  await expect(canvas).toHaveAttribute("data-screen", "paused");
+  await expect(page.getByRole("button", { name: "Resume" })).toBeVisible();
+  await page.getByRole("button", { name: "Resume" }).click();
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+
+  expect(errors).toEqual([]);
+});

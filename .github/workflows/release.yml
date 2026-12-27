@@ -1,0 +1,66 @@
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Validate release tag
+        run: |
+          if ! [[ "${GITHUB_REF_NAME}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Tag ${GITHUB_REF_NAME} is not a valid vMAJOR.MINOR.PATCH tag" >&2
+            exit 1
+          fi
+          expected="v$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "${expected}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${expected}" >&2
+            exit 1
+          fi
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - name: Verify the archive exercised by Playwright
+        working-directory: distribution
+        run: sha256sum -c "exp-terminator-${GITHUB_REF_NAME}.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-zip
+          path: |
+            distribution/exp-terminator-${{ github.ref_name }}.zip
+            distribution/exp-terminator-${{ github.ref_name }}.zip.sha256
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-failures
+          path: test-results/
+          if-no-files-found: ignore
+  release:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-zip
+      - name: Verify downloaded files and create draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          archive="exp-terminator-${GITHUB_REF_NAME}.zip"
+          sha256sum -c "${archive}.sha256"
+          gh release create "${GITHUB_REF_NAME}" "$archive" "${archive}.sha256" --repo "${GITHUB_REPOSITORY}" --verify-tag --generate-notes --draft
