@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sarah vs. Terminators</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #060b14;
+        color: #e2e8f0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        padding: 6px 12px;
+        background: #0b1120;
+        border-bottom: 1px solid #1e293b;
+        flex: 0 0 auto;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(13px, 2.2vw, 18px);
+        letter-spacing: 0.08em;
+        color: #38bdf8;
+        white-space: nowrap;
+      }
+      .subtitle {
+        font-size: 11px;
+        color: #94a3b8;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      main {
+        position: relative;
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(2, 6, 23, 0.78);
+        z-index: 10;
+      }
+      .overlay[hidden] {
+        display: none;
+      }
+      .overlay-passive {
+        background: transparent;
+        pointer-events: none;
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        padding: 20px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid #334155;
+        text-align: center;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      }
+      .card h2 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        color: #f8fafc;
+      }
+      .card p {
+        margin: 6px 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: #cbd5e1;
+      }
+      .legend {
+        margin: 12px 0;
+        padding: 10px;
+        border-radius: 6px;
+        background: #0b1120;
+        border: 1px solid #1e293b;
+        font-size: 11px;
+        text-align: left;
+        line-height: 1.6;
+      }
+      .legend strong {
+        color: #fbbf24;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 14px;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid #38bdf8;
+        background: #0284c7;
+        color: #f8fafc;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 8px 18px;
+        border-radius: 6px;
+      }
+      button.secondary {
+        background: #1e293b;
+        border-color: #475569;
+      }
+      button:hover {
+        filter: brightness(1.1);
+      }
+      @media (max-width: 480px) {
+        .subtitle {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>SARAH vs. TERMINATORS</h1>
+      <span class="subtitle"
+        >Move: A/D or ←/→ · Jump: W/↑/Space · Fire: F/J/Z/Shift · Pause:
+        Esc/P</span
+      >
+    </header>
+    <main id="main" aria-label="Sarah vs Terminators game canvas">
+      <section id="panel-title" class="overlay" aria-label="Title screen">
+        <div class="card">
+          <h2>SECTOR 1 · READY</h2>
+          <p>
+            Lead Sarah Connor through 3 industrial sectors and reach each
+            Extraction Gate.
+          </p>
+          <div class="legend">
+            <div><strong>? Crates:</strong> Bump from below for power-ups!</div>
+            <div>
+              <strong>Mushroom (Red):</strong> Regain full strength when shrunk.
+            </div>
+            <div><strong>Shotgun (Amber):</strong> 3-pellet spread blast.</div>
+            <div>
+              <strong>Rocket Launcher (Red):</strong> Heavy splash explosion.
+            </div>
+            <div>
+              <strong>Laser (Cyan):</strong> Fast beam that pierces Terminators.
+            </div>
+          </div>
+          <div class="actions">
+            <button id="btn-start" type="button">Start Mission</button>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="panel-playing"
+        class="overlay overlay-passive"
+        hidden
+        aria-label="Active gameplay"
+      ></section>
+
+      <section id="panel-paused" class="overlay" hidden aria-label="Pause menu">
+        <div class="card">
+          <h2>PAUSED</h2>
+          <p>Mission suspended. Press Resume when ready.</p>
+          <div class="actions">
+            <button id="btn-resume" type="button">Resume</button>
+            <button id="btn-mute" class="secondary" type="button">
+              Sound: On
+            </button>
+            <button id="btn-restart" class="secondary" type="button">
+              Restart
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="panel-stageClear"
+        class="overlay"
+        hidden
+        aria-label="Sector cleared"
+      >
+        <div class="card">
+          <h2>SECTOR CLEARED</h2>
+          <p id="stat-stage-name">SECTOR 1</p>
+          <p>Advancing to the next sector...</p>
+        </div>
+      </section>
+
+      <section id="panel-victory" class="overlay" hidden aria-label="Victory">
+        <div class="card">
+          <h2>MISSION COMPLETE</h2>
+          <p>Sarah Connor destroyed Skynet's sector defenses.</p>
+          <p>
+            Score: <strong id="stat-victory-score">0</strong> · Terminators:
+            <strong id="stat-victory-kills">0</strong>
+          </p>
+          <div class="actions">
+            <button id="btn-play-again" type="button">Play Again</button>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="panel-gameover"
+        class="overlay"
+        hidden
+        aria-label="Game over"
+      >
+        <div class="card">
+          <h2>MISSION FAILED</h2>
+          <p>The Terminators held the sector.</p>
+          <p>
+            Score: <strong id="stat-gameover-score">0</strong> · Terminators:
+            <strong id="stat-gameover-kills">0</strong>
+          </p>
+          <div class="actions">
+            <button id="btn-retry" type="button">Retry</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

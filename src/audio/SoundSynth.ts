@@ -1,0 +1,91 @@
+import type { EventLoop } from "../events/EventLoop";
+import type { Events, SoundCue } from "../events/types";
+
+/** Synthesize crisp retro-industrial Web Audio cues with mute and teardown support. */
+export class SoundSynth {
+  private context?: AudioContext;
+  private muted = false;
+
+  /** Bind sound cue events to the Web Audio synthesizer. */
+  connect(loop: EventLoop<Events>, initialMuted: boolean) {
+    this.muted = initialMuted;
+    const stop = loop.on("sound:play", ({ cue }) => this.play(cue));
+    return () => {
+      stop();
+      if (this.context) {
+        void this.context.close();
+        this.context = undefined;
+      }
+    };
+  }
+
+  /** Lazily create or resume the AudioContext on a direct user gesture. */
+  unlock(): void {
+    if (typeof AudioContext === "undefined") return;
+    if (!this.context) this.context = new AudioContext();
+    if (this.context.state === "suspended") void this.context.resume();
+  }
+
+  /** Suspend audio playback when the window blurs or hides. */
+  suspend(): void {
+    if (this.context && this.context.state === "running") {
+      void this.context.suspend();
+    }
+  }
+
+  /** Update mute state immediately without dropping the audio context. */
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+  }
+
+  /** Dispatch a short procedural envelope matching the requested game cue. */
+  private play(cue: SoundCue): void {
+    if (this.muted || !this.context || this.context.state !== "running") return;
+    const specs: Record<SoundCue, [OscillatorType, number, number, number]> = {
+      jump: ["square", 240, 480, 0.09],
+      crate: ["triangle", 520, 760, 0.1],
+      grow: ["square", 320, 740, 0.22],
+      shrink: ["sawtooth", 420, 140, 0.24],
+      powerup: ["square", 440, 880, 0.18],
+      pistol: ["square", 620, 180, 0.06],
+      shotgun: ["sawtooth", 210, 65, 0.14],
+      rocket: ["sawtooth", 140, 90, 0.2],
+      explosion: ["sawtooth", 110, 38, 0.3],
+      laser: ["triangle", 980, 360, 0.12],
+      enemyHit: ["square", 280, 180, 0.05],
+      enemyKill: ["sawtooth", 260, 70, 0.16],
+      die: ["sawtooth", 300, 60, 0.36],
+      stageClear: ["triangle", 440, 960, 0.32],
+      victory: ["triangle", 523, 1046, 0.48],
+      gameover: ["sawtooth", 220, 55, 0.45],
+    };
+    const [type, startFreq, endFreq, duration] = specs[cue];
+    this.tone(type, startFreq, endFreq, duration);
+  }
+
+  /** Play a single frequency-swept oscillator tone with fast decay. */
+  private tone(
+    type: OscillatorType,
+    startFreq: number,
+    endFreq: number,
+    duration: number,
+  ): void {
+    const ctx = this.context;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(startFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(
+      Math.max(20, endFreq),
+      now + duration,
+    );
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+}
