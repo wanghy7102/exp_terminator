@@ -48,3 +48,7 @@ npm run check
 - [Roadmap](docs/roadmap.md)
 - [Product requirements](specs/000-product-requirements.md)
 - [Gameplay specification](specs/001-gameplay.md)
+
+## Cross-browser playtest
+
+Install the matching browsers once with `npx playwright install chromium firefox webkit`. Run `npm run playtest` to exercise desktop keyboards, touch emulation, focus loss and retry in each engine. See the [live play record](docs/playtest.md).

@@ -20,7 +20,8 @@
     "package:zip": "node scripts/package.mjs",
     "listing": "node scripts/listing.mjs",
     "listing:demo": "node scripts/listing.mjs --demo",
-    "benchmark": "REPORT_CAMPAIGN=1 vitest run --reporter verbose tests/integration"
+    "benchmark": "REPORT_CAMPAIGN=1 vitest run --reporter verbose tests/integration",
+    "playtest": "npm run build && playwright test tests/browser/live.spec.ts --browser=all"
   },
   "dependencies": {
     "phaser": "^3.90.0"
