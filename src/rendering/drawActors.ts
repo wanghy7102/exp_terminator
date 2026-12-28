@@ -82,7 +82,7 @@ function drawShieldAura(
   }
 }
 
-/** Cycle through two passing and two extended poses per runFrame revolution. */
+/** Cycle through climb frames on ladders, or running/jumping poses off ladders. */
 function drawBoots(
   g: Graphics,
   player: PlayerSnapshot,
@@ -90,6 +90,18 @@ function drawBoots(
   y: number,
   flash: boolean,
 ): void {
+  if (player.climbing) {
+    const stride = Math.sin(player.climbFrame) >= 0;
+    const origin = player.facing === 1 ? x : x + player.width;
+    g.stamp(
+      stride ? playerArt.stretch : playerArt.passing,
+      origin,
+      y + (stride ? playerArt.legY : playerArt.restY),
+      player.facing,
+      flash,
+    );
+    return;
+  }
   const phase = Math.sin(player.runFrame);
   const running = player.moving && player.grounded;
   const extended = running && Math.abs(phase) > 0.6;

@@ -97,14 +97,97 @@ export function moveHorizontalWithTiles(
   return { x: resolvedX, vx: 0, hitWall: true };
 }
 
-/** Move a rectangle vertically and report grounding against solid tiles. */
+/** Return true for the top tile of a climbable ladder column (walkable one-way lip). */
+export function isLadderTopTile(
+  grid: readonly (readonly TileKind[])[],
+  col: number,
+  row: number,
+): boolean {
+  return (
+    tileAt(grid, col, row) === "ladder" &&
+    tileAt(grid, col, row - 1) !== "ladder"
+  );
+}
+
+/** Return the ladder column centered under rect if overlapping a ladder tile, else null. */
+export function findOverlappingLadderCol(
+  grid: readonly (readonly TileKind[])[],
+  rect: Rect,
+): number | null {
+  const centerCol = Math.floor((rect.x + rect.width / 2) / tileSize);
+  const topRow = Math.floor(rect.y / tileSize);
+  const bottomRow = Math.floor((rect.y + rect.height - 0.01) / tileSize);
+  for (let row = topRow; row <= bottomRow; row++) {
+    if (tileAt(grid, centerCol, row) === "ladder") return centerCol;
+  }
+  return null;
+}
+
+/** Return the ladder column beneath Sarah's feet when standing on a ladder top lip. */
+export function findLadderBelowFeet(
+  grid: readonly (readonly TileKind[])[],
+  rect: Rect,
+): number | null {
+  const centerCol = Math.floor((rect.x + rect.width / 2) / tileSize);
+  const footRow = Math.floor((rect.y + rect.height + 1) / tileSize);
+  return isLadderTopTile(grid, centerCol, footRow) ? centerCol : null;
+}
+
+/** Return the topmost row index of the contiguous ladder at col around refRow, or null if none. */
+export function findLadderTopRow(
+  grid: readonly (readonly TileKind[])[],
+  col: number,
+  refRow: number,
+): number | null {
+  let row = Math.max(0, refRow);
+  while (row < grid.length && tileAt(grid, col, row) !== "ladder") row++;
+  if (row >= grid.length) return null;
+  while (row > 0 && tileAt(grid, col, row - 1) === "ladder") row--;
+  return row;
+}
+
+/** Find the highest one-way ladder top lip crossed while falling from prevBottom to nextBottom. */
+function findLadderTopLanding(
+  grid: readonly (readonly TileKind[])[],
+  rect: Rect,
+  nextY: number,
+): number | null {
+  const prevBottom = rect.y + rect.height;
+  const nextBottom = nextY + rect.height;
+  const leftCol = Math.floor(rect.x / tileSize);
+  const rightCol = Math.floor((rect.x + rect.width - 0.01) / tileSize);
+  const startRow = Math.floor(prevBottom / tileSize);
+  const endRow = Math.floor(nextBottom / tileSize);
+  for (let row = startRow; row <= endRow; row++) {
+    const lipY = row * tileSize;
+    if (prevBottom > lipY + 2 || nextBottom < lipY) continue;
+    for (let col = leftCol; col <= rightCol; col++) {
+      if (isLadderTopTile(grid, col, row)) return lipY;
+    }
+  }
+  return null;
+}
+
+/** Move a rectangle vertically and report grounding against solid tiles or ladder tops. */
 export function moveVerticalWithTiles(
   grid: readonly (readonly TileKind[])[],
   rect: Rect,
   vy: number,
+  ignoreLadderTop = false,
 ): VerticalMoveResult {
   const nextY = rect.y + vy;
   const hit = findOverlappingSolidTile(grid, { ...rect, y: nextY });
+  const lipY =
+    vy >= 0 && !ignoreLadderTop
+      ? findLadderTopLanding(grid, rect, nextY)
+      : null;
+  if (lipY !== null && (!hit || lipY <= hit.row * tileSize)) {
+    return {
+      y: lipY - rect.height,
+      vy: 0,
+      grounded: true,
+    };
+  }
   if (!hit) return { y: nextY, vy, grounded: false };
   if (vy >= 0) {
     return {
@@ -120,7 +203,7 @@ export function moveVerticalWithTiles(
   };
 }
 
-/** Check whether solid ground exists immediately ahead under an actor's leading foot. */
+/** Check whether solid ground or a ladder top exists immediately ahead under a foot. */
 export function hasFloorAhead(
   grid: readonly (readonly TileKind[])[],
   rect: Rect,
@@ -129,7 +212,8 @@ export function hasFloorAhead(
   const probeX = dir > 0 ? rect.x + rect.width + 2 : rect.x - 2;
   const probeCol = Math.floor(probeX / tileSize);
   const footRow = Math.floor((rect.y + rect.height + 2) / tileSize);
-  return isSolidTile(tileAt(grid, probeCol, footRow));
+  const tile = tileAt(grid, probeCol, footRow);
+  return isSolidTile(tile) || isLadderTopTile(grid, probeCol, footRow);
 }
 
 /** Check whether any solid tile exists beneath a column starting from fromRow. */

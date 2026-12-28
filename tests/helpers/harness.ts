@@ -10,6 +10,9 @@ import type {
 import { createGameWorld } from "../../src/game/createGameWorld";
 export const idle: PlayerCommand = {
   moveX: 0,
+  moveY: 0,
+  upPressed: false,
+  upHeld: false,
   jumpPressed: false,
   jumpHeld: false,
   firePressed: false,

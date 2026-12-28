@@ -31,6 +31,8 @@ export interface PlayerSnapshot {
   readonly shielded: boolean;
   readonly weapon: WeaponType;
   readonly grounded: boolean;
+  readonly climbing: boolean;
+  readonly climbFrame: number;
   readonly invulnTicks: number;
   readonly runFrame: number;
   readonly dead: boolean;

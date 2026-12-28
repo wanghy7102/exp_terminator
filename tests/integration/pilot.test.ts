@@ -21,6 +21,8 @@ function createPilotWorld(): World<BotSnapshot, PlayerCommand> {
     shielded: true,
     weapon: "pistol",
     grounded: false,
+    climbing: false,
+    climbFrame: 0,
     invulnTicks: 0,
     runFrame: 0,
     dead: false,
@@ -44,6 +46,9 @@ function createPilotWorld(): World<BotSnapshot, PlayerCommand> {
     step: (commands) => {
       const cmd = commands[0] ?? {
         moveX: 0,
+        moveY: 0,
+        upPressed: false,
+        upHeld: false,
         jumpPressed: false,
         jumpHeld: false,
         firePressed: false,
@@ -82,6 +87,9 @@ it("replays seeded player decisions identically through createGameWorld", () => 
   ): readonly PlayerCommand[] => [
     {
       moveX: 1,
+      moveY: 0,
+      upPressed: false,
+      upHeld: false,
       jumpPressed: tick % 40 === 10 && random() > 0.2,
       jumpHeld: tick % 40 >= 10 && tick % 40 <= 22,
       firePressed: tick % 18 === 0,

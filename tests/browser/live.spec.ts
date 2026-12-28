@@ -44,7 +44,15 @@ for (const viewport of [
       await page.locator("#btn-start").tap();
       await expect(canvas).toHaveAttribute("data-screen", "playing");
       await expect(canvas).toBeInViewport({ ratio: 1 });
-      for (const action of ["left", "right", "pause", "jump", "fire"]) {
+      for (const action of [
+        "left",
+        "right",
+        "up",
+        "down",
+        "pause",
+        "jump",
+        "fire",
+      ]) {
         const button = page.locator("#pad-" + action);
         await expect(button).toBeInViewport({ ratio: 1 });
         const box = await button.boundingBox();
@@ -56,6 +64,11 @@ for (const viewport of [
       await expect
         .poll(async () => Number(await canvas.getAttribute("data-player-x")))
         .toBeGreaterThan(start);
+      const beforeJumpY = Number(await canvas.getAttribute("data-player-y"));
+      await page.locator("#pad-up").tap();
+      await expect
+        .poll(async () => Number(await canvas.getAttribute("data-player-y")))
+        .toBeLessThan(beforeJumpY);
       await page.locator("#pad-fire").tap();
       await expect(canvas).toHaveAttribute("data-shots", /^[1-9]/);
       await page.locator("#pad-pause").tap();

@@ -18,6 +18,9 @@ import type {
   WeaponType,
 } from "../events/types";
 import {
+  findLadderBelowFeet,
+  findLadderTopRow,
+  findOverlappingLadderCol,
   moveHorizontalWithTiles,
   moveVerticalWithTiles,
 } from "../utils/tilePhysics";
@@ -29,13 +32,16 @@ import {
 
 const idleCommand: PlayerCommand = {
   moveX: 0,
+  moveY: 0,
+  upPressed: false,
+  upHeld: false,
   jumpPressed: false,
   jumpHeld: false,
   firePressed: false,
   fireHeld: false,
 };
 
-/** Own Sarah Connor's single-size movement, Energy Shield, weapons, and damage rules. */
+/** Own Sarah Connor's single-size movement, climbing, Energy Shield, weapons, and damage rules. */
 export class PlayerEntity {
   private grid: readonly (readonly TileKind[])[] = [];
   private stageWidth: number = viewport.width;
@@ -49,6 +55,9 @@ export class PlayerEntity {
   private shielded = true;
   private weapon: WeaponType = "pistol";
   private grounded = false;
+  private climbing = false;
+  private climbFrame = 0;
+  private ladderRegrabCooldown = 0;
   private coyoteLeft = 0;
   private jumpBufferLeft = 0;
   private jumpCutAvailable = false;
@@ -104,6 +113,9 @@ export class PlayerEntity {
       vy: 0,
       facing: 1,
       grounded: true,
+      climbing: false,
+      climbFrame: 0,
+      ladderRegrabCooldown: 0,
       coyoteLeft: 0,
       jumpBufferLeft: 0,
       jumpCutAvailable: false,
@@ -127,20 +139,152 @@ export class PlayerEntity {
     loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
   }
 
-  /** Advance timers, movement, jumping, pit checks, and firing. */
+  /** Advance timers, ladder climbing, movement, jumping, pit checks, and firing. */
   private step(loop: EventLoop<Events>): void {
     if (!this.playing || this.dead) return;
     if (this.invulnTicks > 0) this.invulnTicks -= 1;
     if (this.fireCooldown > 0) this.fireCooldown -= 1;
+    if (this.ladderRegrabCooldown > 0) this.ladderRegrabCooldown -= 1;
     this.prevBottom = this.y + playerSize.height;
-    this.updateHorizontal();
-    this.updateVertical(loop);
+    const steppedIntoTop = this.tryAttachLadder();
+    if (steppedIntoTop) {
+      // Single descent step already applied inside attachToLadder; avoid double-stepping on tick 1.
+    } else if (this.climbing) {
+      this.stepClimbing(loop);
+    } else {
+      this.updateHorizontal();
+      this.updateVertical(loop);
+    }
     if (this.y > viewport.height + tileSize) {
       this.dead = true;
       loop.emit({ type: "player:fell" });
       return;
     }
     this.tryFire(loop);
+  }
+
+  /** Grab an overlapping ladder on Up, or descend into a ladder shaft/top lip on Down. */
+  private tryAttachLadder(): boolean {
+    if (
+      this.climbing ||
+      this.knockbackLeft > 0 ||
+      this.ladderRegrabCooldown > 0
+    ) {
+      return false;
+    }
+    const overlapCol = findOverlappingLadderCol(this.grid, this.rect());
+    if (this.command.moveY < 0 && overlapCol !== null) {
+      this.attachToLadder(overlapCol, false);
+      return false;
+    }
+    if (this.command.moveY > 0) {
+      const targetCol =
+        overlapCol ?? findLadderBelowFeet(this.grid, this.rect());
+      if (targetCol !== null) {
+        const steppedThroughTop = overlapCol === null;
+        this.attachToLadder(targetCol, steppedThroughTop);
+        return steppedThroughTop;
+      }
+    }
+    return false;
+  }
+
+  /** Snap Sarah horizontally onto the chosen ladder column and zero free-fall velocity. */
+  private attachToLadder(col: number, stepThroughTop: boolean): void {
+    this.climbing = true;
+    this.x = col * tileSize + (tileSize - playerSize.width) / 2;
+    if (stepThroughTop) this.y += physics.ladderClimbDownSpeed;
+    this.vx = 0;
+    this.vy = 0;
+    this.grounded = false;
+    this.coyoteLeft = 0;
+    this.jumpBufferLeft = 0;
+    this.jumpCutAvailable = false;
+  }
+
+  /** Move Sarah on a ladder, jump off on Space, or detach cleanly at deck/edge boundaries. */
+  private stepClimbing(loop: EventLoop<Events>): void {
+    if (this.command.jumpPressed) {
+      this.climbing = false;
+      this.ladderRegrabCooldown = physics.ladderRegrabTicks;
+      this.vy = physics.playerJumpVelocity;
+      this.jumpCutAvailable = true;
+      this.jumpBufferLeft = 0;
+      this.coyoteLeft = 0;
+      this.grounded = false;
+      loop.emit({ type: "sound:play", cue: "jump" });
+      this.updateHorizontal();
+      this.applyGravityAndMoveVertical();
+      return;
+    }
+    if (this.command.moveX !== 0) {
+      this.facing = this.command.moveX;
+      this.vx = this.command.moveX * physics.playerRunSpeed;
+      const movedX = moveHorizontalWithTiles(
+        this.grid,
+        this.rect(),
+        this.vx,
+        this.stageWidth,
+      );
+      this.x = movedX.x;
+      this.vx = movedX.vx;
+      if (findOverlappingLadderCol(this.grid, this.rect()) === null) {
+        this.climbing = false;
+        this.updateVertical(loop);
+        return;
+      }
+    } else {
+      this.vx = 0;
+    }
+    if (this.command.moveY < 0) this.climbUp();
+    else if (this.command.moveY > 0) this.climbDown();
+    else this.vy = 0;
+  }
+
+  /** Climb upward along the current ladder column and land cleanly on the top lip. */
+  private climbUp(): void {
+    const col = Math.floor((this.x + playerSize.width / 2) / tileSize);
+    const refRow = Math.floor((this.y + playerSize.height / 2) / tileSize);
+    const topRow = findLadderTopRow(this.grid, col, refRow);
+    const moved = moveVerticalWithTiles(
+      this.grid,
+      this.rect(),
+      -physics.ladderClimbUpSpeed,
+      true,
+    );
+    this.y = moved.y;
+    this.vy = moved.vy;
+    this.climbFrame += 0.2;
+    if (
+      topRow !== null &&
+      this.y + playerSize.height <= topRow * tileSize + 2
+    ) {
+      this.y = topRow * tileSize - playerSize.height;
+      this.climbing = false;
+      this.grounded = true;
+      this.vy = 0;
+    }
+  }
+
+  /** Climb downward through the ladder shaft until grounding or leaving the ladder. */
+  private climbDown(): void {
+    const moved = moveVerticalWithTiles(
+      this.grid,
+      this.rect(),
+      physics.ladderClimbDownSpeed,
+      true,
+    );
+    this.y = moved.y;
+    this.vy = moved.vy;
+    this.climbFrame += 0.2;
+    if (
+      moved.grounded ||
+      findOverlappingLadderCol(this.grid, this.rect()) === null
+    ) {
+      this.climbing = false;
+      this.grounded = moved.grounded;
+      this.vy = 0;
+    }
   }
 
   /** Apply run input and resolve horizontal tile collisions. */
@@ -164,11 +308,18 @@ export class PlayerEntity {
     this.vx = moved.vx;
   }
 
-  /** Consume jump input and apply a single release cut before gravity. */
+  /** Consume jump input (including context-sensitive Up off ladders) and release cut. */
   private applyJumpInput(loop: EventLoop<Events>): void {
+    const offLadder = findOverlappingLadderCol(this.grid, this.rect()) === null;
+    const upOnly = this.command.moveY < 0;
+    const jumpPressed =
+      this.command.jumpPressed ||
+      (offLadder && upOnly && this.command.upPressed);
+    const jumpHeld =
+      this.command.jumpHeld || (offLadder && upOnly && this.command.upHeld);
     // The departure tick starts grounded. Count only later airborne input samples.
     if (this.grounded) this.coyoteLeft = physics.coyoteTicks;
-    this.jumpBufferLeft = this.command.jumpPressed
+    this.jumpBufferLeft = jumpPressed
       ? physics.jumpBufferTicks
       : Math.max(0, this.jumpBufferLeft - 1);
     if (this.jumpBufferLeft > 0 && (this.grounded || this.coyoteLeft > 0)) {
@@ -181,7 +332,7 @@ export class PlayerEntity {
     } else if (!this.grounded)
       this.coyoteLeft = Math.max(0, this.coyoteLeft - 1);
     // Trim ascent once on release. Repeated damping made taps barely leave the floor.
-    if (this.jumpCutAvailable && !this.command.jumpHeld && this.vy < 0) {
+    if (this.jumpCutAvailable && !jumpHeld && this.vy < 0) {
       this.vy *= physics.jumpCutMultiplier;
       this.jumpCutAvailable = false;
     }
@@ -190,6 +341,11 @@ export class PlayerEntity {
   /** Resolve gravity, landing, and ceiling impacts after jump input. */
   private updateVertical(loop: EventLoop<Events>): void {
     this.applyJumpInput(loop);
+    this.applyGravityAndMoveVertical();
+  }
+
+  /** Advance vertical velocity under gravity and resolve solid/ladder-top collisions. */
+  private applyGravityAndMoveVertical(): void {
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity);
     const moved = moveVerticalWithTiles(this.grid, this.rect(), this.vy);
     this.y = moved.y;
@@ -198,7 +354,7 @@ export class PlayerEntity {
     if (this.vy >= 0) this.jumpCutAvailable = false;
   }
 
-  /** Spawn projectiles according to Sarah's currently equipped weapon. */
+  /** Spawn horizontal projectiles according to Sarah's currently equipped weapon. */
   private tryFire(loop: EventLoop<Events>): void {
     if (
       (!this.command.firePressed && !this.command.fireHeld) ||
@@ -272,6 +428,7 @@ export class PlayerEntity {
 
   /** Bounce upward and grant brief grace after stomping a Terminator or Drone. */
   private applyStompBounce(loop: EventLoop<Events>): void {
+    this.climbing = false;
     this.vy = this.command.jumpHeld
       ? physics.playerJumpVelocity
       : physics.stompBounceVy;
@@ -287,6 +444,7 @@ export class PlayerEntity {
     if (this.invulnTicks > 0 || this.dead || !this.playing) return;
     if (this.shielded) {
       this.shielded = false;
+      this.climbing = false;
       this.invulnTicks = physics.invulnerableTicks;
       const centerX = this.x + playerSize.width / 2;
       const pushDir: Facing = centerX >= sourceX ? 1 : -1;
@@ -302,6 +460,7 @@ export class PlayerEntity {
       loop.emit({ type: "sound:play", cue: "shieldBreak" });
       return;
     }
+    this.climbing = false;
     this.dead = true;
     loop.emit({ type: "player:died" });
     loop.emit({ type: "sound:play", cue: "die" });
@@ -336,6 +495,8 @@ export class PlayerEntity {
         shielded: this.shielded,
         weapon: this.weapon,
         grounded: this.grounded,
+        climbing: this.climbing,
+        climbFrame: this.climbFrame,
         invulnTicks: this.invulnTicks,
         runFrame: this.runFrame,
         dead: this.dead,

@@ -231,10 +231,11 @@ kbd {
   }
   #touch-pad {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    padding: 10px max(8px, env(safe-area-inset-left))
-      max(14px, env(safe-area-inset-bottom));
+    padding: 10px max(8px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
     background: #0a1121;
     border-top: 2px solid #334964;
     touch-action: none;
@@ -246,15 +247,18 @@ kbd {
     visibility: hidden;
   }
   #touch-pad button {
-    width: clamp(48px, 17vw, 104px);
-    height: clamp(46px, 9vh, 70px);
+    min-width: 44px;
+    width: clamp(44px, 12vw, 84px);
+    height: clamp(44px, 8.5vh, 64px);
     padding: 0;
-    font-size: clamp(12px, 3.6vw, 18px);
+    font-size: clamp(11px, 3vw, 17px);
     border-radius: 8px;
     touch-action: none;
   }
   #pad-left,
   #pad-right,
+  #pad-up,
+  #pad-down,
   #pad-pause {
     background: #b5d2ec;
     box-shadow:
@@ -277,7 +281,7 @@ kbd {
 }
 @media (any-pointer: coarse) {
   #touch-pad {
-    gap: clamp(4px, 2vw, 16px);
+    gap: clamp(3px, 1.2vw, 12px);
   }
   #touch-pad #pad-pause {
     margin-inline: auto;

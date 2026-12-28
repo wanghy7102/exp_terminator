@@ -22,7 +22,7 @@ export type Facing = 1 | -1;
 export type WeaponType = "pistol" | "shotgun" | "rocket" | "laser";
 export type PowerUpKind = "shield" | "shotgun" | "rocket" | "laser";
 export type EnemyKind = "trooper" | "heavy" | "drone";
-export type TileKind = "empty" | "ground" | "steel" | "goal";
+export type TileKind = "empty" | "ground" | "steel" | "ladder" | "goal";
 export type GameScreen =
   "title" | "playing" | "paused" | "stageClear" | "victory" | "gameover";
 export type ProjectileOwner = "player" | "enemy";
@@ -57,6 +57,9 @@ export interface Rect {
 
 export interface PlayerCommand {
   readonly moveX: -1 | 0 | 1;
+  readonly moveY: -1 | 0 | 1;
+  readonly upPressed: boolean;
+  readonly upHeld: boolean;
   readonly jumpPressed: boolean;
   readonly jumpHeld: boolean;
   readonly firePressed: boolean;

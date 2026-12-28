@@ -35,6 +35,6 @@ Browser shortcuts (`Meta`, `Ctrl`, `Alt`) and editable fields remain untouched.
 ## Acceptance
 
 - [x] Keyboard alias deduplication, blur reset, fresh presses, and teardown tested in `tests/browser/probe.spec.ts` (v0.2.0 baseline).
-- [ ] Context-sensitive `W`/`↑` (climb on ladder, jump elsewhere), `S`/`↓` descent (including top lip), and `Space` jump-off covered in unit and browser tests.
+- [x] Context-sensitive `W`/`↑` (climb on ladder, jump elsewhere), `S`/`↓` descent (including top lip), and `Space` jump-off covered in unit and browser tests.
 - [ ] Canvas mouse click and coarse-pointer tap map accurately under `FIT` scaling, ignore paused/non-playing states, and show pointer cursor on desktop hover.
 - [ ] Touch pad includes `Up`/`Down` buttons and supports simultaneous movement/fire hold + direct canvas widget tap without dropping either input.

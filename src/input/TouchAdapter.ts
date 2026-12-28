@@ -2,7 +2,15 @@ import type { EventLoop } from "../events/EventLoop";
 import type { Events } from "../events/types";
 import type { InputManager } from "./InputManager";
 
-const controls = ["left", "right", "jump", "fire", "pause"] as const;
+const controls = [
+  "left",
+  "right",
+  "up",
+  "down",
+  "jump",
+  "fire",
+  "pause",
+] as const;
 export type ControlAction = (typeof controls)[number];
 
 /** Capture fingers independently so sliding off a held button still releases it. */

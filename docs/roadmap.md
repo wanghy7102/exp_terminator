@@ -21,7 +21,7 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
 Approval status: **Approved by owner (PR #34).**
-Progress: **2 / 7 milestones.**
+Progress: **3 / 7 milestones.**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
@@ -33,7 +33,7 @@ Milestones are ordered as dependency-first vertical slices. Release tags, deploy
   - Specs: [001](../specs/001-gameplay.md), [003](../specs/003-audio.md), [006](../specs/006-scoring.md)
   - Verification: Unit tests for stomp zone/grace, zero Terminator projectiles, Drone ground-only patrol, and downward bolt cover.
   - Key risk: Stomp hitbox tuning can feel unfair if `vy` grace or lateral bounds conflict with melee patrol speed.
-- [ ] **M15 Climbable ladders & vertical/touch controls.** Add non-solid ladder tiles with one-way top lips, context-sensitive `W`/`↑` climb vs. jump, `S`/`↓` descent, `Space` jump-off, horizontal firing from ladders, damage detach, and touch pad `Up`/`Down` buttons.
+- [x] **M15 Climbable ladders & vertical/touch controls.** Add non-solid ladder tiles with one-way top lips, context-sensitive `W`/`↑` climb vs. jump, `S`/`↓` descent, `Space` jump-off, horizontal firing from ladders, damage detach, and touch pad `Up`/`Down` buttons. [Review #39](https://github.com/wanghy7102/exp_terminator/issues/39)
   - Specs: [001](../specs/001-gameplay.md), [004](../specs/004-input-controls.md)
   - Verification: Unit tests for climb/descent/top-lip/fire/detach and browser input tests for keyboard aliases + mobile touch `Up`/`Down`.
   - Key risk: Overlapping ladder grab and jump on `W`/`↑` near ledges must feel predictable on both keyboard and touch.
