@@ -1,13 +1,22 @@
 {
-  "title": "exp-terminator",
-  "summary": "",
-  "description": "",
-  "controls": "",
-  "devices": "",
-  "tags": [],
-  "credits": "",
-  "disclosure": "",
-  "width": 720,
-  "height": 800,
-  "scenes": []
+  "width": 960,
+  "height": 624,
+  "route": [
+    {
+      "jumps": [1860, 5090, 9160],
+      "scenes": [
+        { "name": "Opening fire", "ms": 1010 },
+        { "name": "First crossing", "ms": 2180 },
+        { "name": "Skyline patrol", "ms": 7600 }
+      ]
+    },
+    {
+      "jumps": [1160, 3120, 5370, 7620, 10150],
+      "scenes": [{ "name": "Furnace run", "ms": 3440 }]
+    },
+    {
+      "jumps": [1020, 2700, 4670, 6920, 9160, 11550],
+      "scenes": [{ "name": "Eclipse", "ms": 3900 }]
+    }
+  ]
 }
