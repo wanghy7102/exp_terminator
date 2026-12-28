@@ -2,6 +2,30 @@ import type Phaser from "phaser";
 import { viewport } from "../config";
 import type { HudSnapshot, WeaponType } from "../events/types";
 
+import { pixels, stamp } from "./actorPixels";
+import { firearms } from "./playerPixels";
+
+const heart = pixels(`
+.RRR.RRR.
+RpWRRRRRR
+RWRRRRRRR
+RRRRRRRRr
+.RRRRRRr.
+..RRRRr..
+...RRr...
+....r....
+`);
+const emptyHeart = pixels(`
+.sss.sss.
+sdddsddds
+sddddddds
+sddddddds
+.sddddds.
+..sddds..
+...sds...
+....s....
+`);
+
 const weaponLabels: Record<WeaponType, string> = {
   pistol: "PISTOL",
   shotgun: "SHOTGUN",
@@ -31,9 +55,9 @@ export class HudOverlay {
       fontSize: "15px",
       color: "#e2e8f0",
     };
-    this.leftText = scene.add.text(47, 14, "", baseStyle).setDepth(20);
+    this.leftText = scene.add.text(65, 14, "", baseStyle).setDepth(20);
     this.weaponBadge = scene.add
-      .text(140, 14, "", { ...baseStyle, fontStyle: "bold" })
+      .text(178, 14, "", { ...baseStyle, fontStyle: "bold" })
       .setDepth(20);
     this.centerText = scene.add
       .text(viewport.width / 2, 22, "", {
@@ -62,17 +86,11 @@ export class HudOverlay {
     if (!visible) return;
     g.fillStyle(0x060b19, 0.92).fillRect(0, 0, viewport.width, 46);
     g.fillStyle(0x40526e).fillRect(0, 44, viewport.width, 2);
-    const full = hud.playerSize === "big";
-    // Each pip represents a hit remaining before respawn.
-    for (let i = 0; i < 2; i++) {
-      g.fillStyle(i === 0 || full ? 0xff563d : 0x41465a).fillRect(
-        16 + i * 13,
-        13,
-        10,
-        18,
-      );
-      g.fillStyle(0xffffff, 0.4).fillRect(16 + i * 13, 13, 10, 3);
-    }
+    const alive = hud.lives > 0;
+    stamp(g, alive ? heart : emptyHeart, 12, 14);
+    stamp(g, alive && hud.playerSize === "big" ? heart : emptyHeart, 34, 14);
+    g.fillStyle(0x40526e).fillRect(139, 12, 2, 20);
+    stamp(g, firearms[hud.weapon], 151, 17);
     this.leftText.setText(`LIVES ${hud.lives}`);
     this.weaponBadge
       .setText(weaponLabels[hud.weapon])
