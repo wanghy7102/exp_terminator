@@ -1,6 +1,6 @@
 # Architecture & Module Map
 
-Start at [GameScene](../src/scenes/GameScene.ts). The scene wires the headless simulation created by [createGameWorld](../src/game/createGameWorld.ts) to Phaser rendering, Web Audio synthesis, keyboard input, motion/mute preferences, and accessible overlay panels. Every listener and Phaser object is torn down on `Phaser.Scenes.Events.SHUTDOWN`.
+Start at [GameScene](../src/scenes/GameScene.ts). The scene wires the headless simulation created by [createGameWorld](../src/game/createGameWorld.ts) to Phaser rendering, Web Audio synthesis, keyboard/touch/canvas-pointer input, motion/mute preferences, and accessible overlay panels. Every listener and Phaser object is torn down on `Phaser.Scenes.Events.SHUTDOWN`.
 
 ## Frame & Tick Execution Order
 
@@ -11,23 +11,23 @@ Start at [GameScene](../src/scenes/GameScene.ts). The scene wires the headless s
 
 ## Domain Modules (Phaser-free, browser-free)
 
-- [src/config.ts](../src/config.ts) — shared viewport (`800x480`), tile size (`32`), physics tuning, weapon specs, enemy stats, and run rules.
-- [src/events/types.ts](../src/events/types.ts) — typed event map, snapshots, hitboxes, and domain types.
-- [src/utils/stages.ts](../src/utils/stages.ts) — 3 handcrafted industrial sector blueprints with crate payloads, enemies, and extraction gates.
-- [src/utils/tilePhysics.ts](../src/utils/tilePhysics.ts) — pure AABB/circle collision helpers, tile resolution, and ledge detection.
-- [src/game/RunState.ts](../src/game/RunState.ts) — screen lifecycle (`title`, `playing`, `paused`, `stageClear`, `victory`, `gameover`), lives, score, kills, and stage transitions.
-- [src/game/CollisionResolver.ts](../src/game/CollisionResolver.ts) — centralized resolution of player projectiles, power-up pickups, enemy plasma bolts, enemy contact, and extraction gate arrival.
+- [src/config.ts](../src/config.ts) — shared viewport (`800x480`), tile size (`32`), single-size Sarah bounds, physics/stomp/ladder tuning, widget sizes, weapon specs, enemy/drone stats, and run rules.
+- [src/events/types.ts](../src/events/types.ts) & [src/events/snapshots.ts](../src/events/snapshots.ts) — typed event map, snapshots, hitboxes, lift/button descriptors, and domain types.
+- [src/utils/stages.ts](../src/utils/stages.ts) — 3 multi-level vertical sector blueprints with ladders, paired clickable lift assemblies, melee Terminators, hovering Drones, floating icon pickups, and extraction gates.
+- [src/utils/tilePhysics.ts](../src/utils/tilePhysics.ts) — pure AABB/circle collision helpers, one-way ladder-top checks, bounded ladder scans, Drone ground-span support, and widget button hit-testing (nearest-center coarse slop).
+- [src/game/RunState.ts](../src/game/RunState.ts) — screen lifecycle (`title`, `playing`, `paused`, `stageClear`, `victory`, `gameover`), lives, score, kills, active Shield indicator, and stage transitions.
+- [src/game/CollisionResolver.ts](../src/game/CollisionResolver.ts) — centralized resolution of player projectiles, icon pickups, downward Drone bolts, descending stomps, enemy contact, and extraction gate arrival.
 
 ## Decoupled Entities (no peer or game imports)
 
-- [StageEntity](../src/entities/StageEntity.ts) — tile grid, `?` crate drops, brick shattering, camera scroll, and transient FX.
-- [PlayerEntity](../src/entities/PlayerEntity.ts) — Sarah Connor kinematics, coyote time, jump buffering, `big`/`small` shrink & mushroom growth, weapon firing, and invulnerability.
-- [EnemyManager](../src/entities/EnemyManager.ts) — T-800 Trooper, Gunner (plasma bolts), and Heavy patrol AI, ledge reversal, hit flash, HP, and splash damage.
-- [PowerUpManager](../src/entities/PowerUpManager.ts) — crate emergence, sliding bouncing Mushrooms, and bobbing weapon pickups.
-- [ProjectileManager](../src/entities/ProjectileManager.ts) — pistol bullets, shotgun spread pellets, accelerating splash rockets, piercing laser beams, and enemy plasma bolts.
+- [StageEntity](../src/entities/StageEntity.ts) — tile grid, moving steel lift platforms (with anti-crush checks), clickable Up/Down widget buttons, camera scroll, goal gate, and transient FX.
+- [PlayerEntity](../src/entities/PlayerEntity.ts) — single-size Sarah Connor kinematics, coyote/buffer jump, context-sensitive ladder climbing & horizontal ladder firing, lift carry/landings, 1-hit Energy Shield, stomp bounce/grace, and weapon firing.
+- [EnemyManager](../src/entities/EnemyManager.ts) — melee `trooper` and `heavy` patrol AI plus hovering downward-firing `drone` enemies constrained strictly over solid ground spans.
+- [PowerUpManager](../src/entities/PowerUpManager.ts) — bobbing floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`).
+- [ProjectileManager](../src/entities/ProjectileManager.ts) — horizontal pistol bullets, shotgun spread pellets, accelerating splash rockets, piercing laser beams, and downward Drone bolts stopped by solid tiles and lift platforms.
 
 ## Presentation & Adapters
 
-- [GameRenderer](../src/rendering/GameRenderer.ts), [Skyline](../src/rendering/Skyline.ts), [artwork](../src/rendering/artwork.ts), [FrameCanvas](../src/rendering/FrameCanvas.ts), [drawWorld](../src/rendering/drawWorld.ts), [drawActors](../src/rendering/drawActors.ts), [drawEffects](../src/rendering/drawEffects.ts), [drawHud.ts](../src/rendering/drawHud.ts) — Phaser preloads the [PNG assets](../assets/) before enabling Start. The stage snapshot provides a zero-based sector index. The renderer scrolls three backdrop images and composites sprites, effects and meters on a transparent canvas.
-- [SoundSynth](../src/audio/SoundSynth.ts) — procedural Web Audio cues unlocked by user input, muted via preferences, suspended on blur.
-- [TouchAdapter](../src/input/TouchAdapter.ts), [KeyboardAdapter](../src/input/KeyboardAdapter.ts), [InputManager](../src/input/InputManager.ts), [ScreenManager](../src/ui/ScreenManager.ts), [Preferences](../src/storage/Preferences.ts), [Viewport](../src/rendering/Viewport.ts) — input buffering, blur pause (never auto-resume), focus management, and OS motion preference tracking.
+- [GameRenderer](../src/rendering/GameRenderer.ts), [Skyline](../src/rendering/Skyline.ts), [artwork](../src/rendering/artwork.ts), [sprites](../src/rendering/sprites.ts), [FrameCanvas](../src/rendering/FrameCanvas.ts), [drawWorld](../src/rendering/drawWorld.ts), [drawActors](../src/rendering/drawActors.ts), [drawEffects](../src/rendering/drawEffects.ts), [drawHud](../src/rendering/drawHud.ts) — Phaser preloads the [PNG assets](../assets/) before enabling Start. The renderer scrolls three backdrop images and stamps opaque v0.3 sprite sheets for Sarah, melee Terminators, Drones, ladders, lifts, clickable Up/Down buttons, icon pickups, and HUD badges.
+- [SoundSynth](../src/audio/SoundSynth.ts) — procedural Web Audio cues (`stomp`, `droneFire`, `shieldPickup`, `shieldBreak`, `widgetClick`, throttled `liftMove`, weapons, lifecycle) unlocked by user gesture, muted via preferences, suspended on blur.
+- [PointerAdapter](../src/input/PointerAdapter.ts), [TouchAdapter](../src/input/TouchAdapter.ts), [KeyboardAdapter](../src/input/KeyboardAdapter.ts), [InputManager](../src/input/InputManager.ts), [ScreenManager](../src/ui/ScreenManager.ts), [Preferences](../src/storage/Preferences.ts), [Viewport](../src/rendering/Viewport.ts) — direct canvas widget clicks/taps, 7-button mobile touch pad, keyboard buffering, blur pause (never auto-resume), focus management, and OS motion preference tracking.

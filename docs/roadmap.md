@@ -21,7 +21,7 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
 Approval status: **Approved by owner (PR #34).**
-Progress: **4 / 7 milestones.**
+Progress: **5 / 7 milestones.**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
@@ -41,7 +41,7 @@ Milestones are ordered as dependency-first vertical slices. Release tags, deploy
   - Specs: [001](../specs/001-gameplay.md), [004](../specs/004-input-controls.md), [005](../specs/005-ui-navigation.md)
   - Verification: Unit tests for carry/stops/anti-crush/gating; browser tests for mouse click, touch tap, simultaneous hold + widget tap, and paused-overlay blocking.
   - Key risk: Multi-touch coordinate mapping under `FIT` scaling and preventing platform/player jitter on direction reversals.
-- [ ] **M17 Original v0.3 sprite art & 3 redesigned vertical sectors.** Author original PNG sprites (ladder poses, Drone, icon pickups, Shield visual, lift platform, Up/Down buttons), update HUD/title/control guide, update `docs/art-direction.md` provenance, and redesign all 3 multi-level vertical sector blueprints with ladders, Drones, and lift widgets.
+- [x] **M17 Original v0.3 sprite art & 3 redesigned vertical sectors.** Author original PNG sprites (ladder poses, Drone, icon pickups, Shield visual, lift platform, Up/Down buttons), update HUD/title/control guide, update `docs/art-direction.md` provenance, and redesign all 3 multi-level vertical sector blueprints with ladders, Drones, and lift widgets. [Review #43](https://github.com/wanghy7102/exp_terminator/issues/43)
   - Specs: [002](../specs/002-visual-design.md), [005](../specs/005-ui-navigation.md), [art-direction.md](art-direction.md)
   - Verification: Asset sheet integrity & archive parity checks (`distribution.spec.ts`), soft-lock review ensuring every sector is traversable and readable at actual scale.
   - Key risk: Vertical level density on `800×480` can clutter silhouettes against parallax backgrounds without strict contrast review.

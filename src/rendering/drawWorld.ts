@@ -7,22 +7,22 @@ import type {
 import { isLadderTopTile } from "../utils/tilePhysics";
 import { frameSize, sectorArt } from "./artwork";
 import type { FrameCanvas } from "./FrameCanvas";
+import { tileArt } from "./sprites";
 
 const inset = (frameSize - tileSize) / 2;
-const tileFrames = { steel: 5 };
 
 /** Select the matching hazard stripes at exposed deck edges. */
-function deckFrame(stage: StageSnapshot, row: number, col: number) {
+function deckFrame(stage: StageSnapshot, row: number, col: number): number {
   if (stage.grid[row - 1]?.[col] === "ground") return 3;
   const line = stage.grid[row];
   const left = line?.[col - 1] === "empty";
   const right = line?.[col + 1] === "empty";
-  if (left && right) return 8;
+  if (left && right) return tileArt.doubleEdge;
   if (left) return 1;
   return right ? 2 : 0;
 }
 
-/** Center the padded tile art over the solid grid and align the gate opening. */
+/** Center the padded tile art over the solid grid, ladders, lifts, buttons, and gate. */
 export function drawTiles(g: FrameCanvas, stage: StageSnapshot): void {
   const startCol = Math.max(0, Math.floor(stage.cameraX / tileSize) - 1);
   const endCol = Math.min(
@@ -34,17 +34,13 @@ export function drawTiles(g: FrameCanvas, stage: StageSnapshot): void {
       const tile = stage.grid[row]?.[col];
       if (!tile || tile === "empty" || tile === "goal") continue;
       const x = Math.round(col * tileSize - stage.cameraX);
-      if (tile === "ladder") {
-        drawLadderTile(
-          g,
-          x,
-          row * tileSize,
-          isLadderTopTile(stage.grid, col, row),
-        );
-        continue;
-      }
-      const frame =
-        tile === "ground" ? deckFrame(stage, row, col) : tileFrames[tile];
+      let frame: number;
+      if (tile === "ground") frame = deckFrame(stage, row, col);
+      else if (tile === "ladder")
+        frame = isLadderTopTile(stage.grid, col, row)
+          ? tileArt.ladderTop
+          : tileArt.ladder;
+      else frame = tileArt.steel;
       g.stamp(["tiles", frame], x - inset, row * tileSize - inset);
     }
   }
@@ -57,13 +53,13 @@ export function drawTiles(g: FrameCanvas, stage: StageSnapshot): void {
   );
 }
 
-/** Render opaque lift guide rails, moving steel platforms, and clickable button widgets. */
+/** Render guide rails, moving steel lift platforms, and clickable button widgets. */
 function drawLiftsAndButtons(g: FrameCanvas, stage: StageSnapshot): void {
   for (const lift of stage.lifts) drawLiftPlatform(g, lift, stage.cameraX);
   for (const btn of stage.buttons) drawWidgetButton(g, btn, stage.cameraX);
 }
 
-/** Draw an opaque moving steel platform with vertical guide rails and motion indicators. */
+/** Draw a moving steel platform from the shared lift tile frame over vertical guide rails. */
 function drawLiftPlatform(
   g: FrameCanvas,
   lift: LiftPlatformSnapshot,
@@ -85,16 +81,16 @@ function drawLiftPlatform(
     lift.maxY - lift.minY + lift.height,
   );
   const y = Math.round(lift.y);
-  g.fillStyle(0x090c1b).fillRect(x, y, lift.width, lift.height);
-  g.fillStyle(0x64748b).fillRect(x + 2, y + 2, lift.width - 4, lift.height - 4);
-  g.fillStyle(0x94a3b8).fillRect(x + 2, y + 2, lift.width - 4, 3);
-  const light = lift.moving ? 0x38bdf8 : 0xfbbf24;
-  g.fillStyle(light)
-    .fillRect(x + 6, y + 7, 6, 4)
-    .fillRect(x + lift.width - 12, y + 7, 6, 4);
+  for (let offset = 0; offset < lift.width; offset += tileSize) {
+    g.stamp(["tiles", tileArt.lift], x + offset - inset, y - inset);
+  }
+  if (!lift.moving) return;
+  g.fillStyle(0x38bdf8)
+    .fillRect(x + 7, y + 8, 2, 2)
+    .fillRect(x + lift.width - 9, y + 8, 2, 2);
 }
 
-/** Draw a clickable 32×32 console button with an unmistakable Up or Down arrow glyph. */
+/** Stamp a clickable console button frame (idle amber or active cyan). */
 function drawWidgetButton(
   g: FrameCanvas,
   btn: WidgetButtonSnapshot,
@@ -104,48 +100,13 @@ function drawWidgetButton(
   if (x + btn.width < 0 || x > viewport.width) return;
   const y = Math.round(btn.y);
   const active = btn.activeTicks > 0;
-  const accent = active ? 0x38bdf8 : 0xfbbf24;
-  g.fillStyle(0x090c1b).fillRect(x, y, btn.width, btn.height);
-  g.fillStyle(accent).fillRect(x + 2, y + 2, btn.width - 4, btn.height - 4);
-  g.fillStyle(active ? 0x0c4a6e : 0x1e293b).fillRect(
-    x + 4,
-    y + 4,
-    btn.width - 8,
-    btn.height - 8,
-  );
-  const cx = x + Math.floor(btn.width / 2);
-  const isUp = btn.action === "lift-up";
-  g.fillStyle(active ? 0xe0f2fe : 0xfef08a);
-  for (let i = 0; i < 6; i++) {
-    const rowY = isUp ? y + 10 + i * 2 : y + 20 - i * 2;
-    g.fillRect(cx - i - 1, rowY, (i + 1) * 2, 2);
-  }
-}
-
-/** Draw an opaque industrial ladder segment with side rails, rungs, and a top lip bar. */
-function drawLadderTile(
-  g: FrameCanvas,
-  x: number,
-  y: number,
-  isTop: boolean,
-): void {
-  const outline = 0x090c1b;
-  const rail = 0x94a3b8;
-  const rung = 0xe2e8f0;
-  const shadow = 0x475569;
-  g.fillStyle(outline)
-    .fillRect(x + 4, y, 6, tileSize)
-    .fillRect(x + tileSize - 10, y, 6, tileSize);
-  g.fillStyle(rail)
-    .fillRect(x + 5, y, 4, tileSize)
-    .fillRect(x + tileSize - 9, y, 4, tileSize);
-  for (const offsetY of [6, 16, 26]) {
-    g.fillStyle(outline).fillRect(x + 8, y + offsetY - 1, tileSize - 16, 5);
-    g.fillStyle(shadow).fillRect(x + 9, y + offsetY + 2, tileSize - 18, 1);
-    g.fillStyle(rung).fillRect(x + 9, y + offsetY, tileSize - 18, 2);
-  }
-  if (isTop) {
-    g.fillStyle(outline).fillRect(x + 2, y, tileSize - 4, 4);
-    g.fillStyle(0xcbd5e1).fillRect(x + 3, y + 1, tileSize - 6, 2);
-  }
+  const frame =
+    btn.action === "lift-up"
+      ? active
+        ? tileArt.btnUpActive
+        : tileArt.btnUp
+      : active
+        ? tileArt.btnDownActive
+        : tileArt.btnDown;
+  g.stamp(["tiles", frame], x - inset, y - inset);
 }

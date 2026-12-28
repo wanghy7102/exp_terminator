@@ -3,16 +3,7 @@ import type Phaser from "phaser";
 import { viewport } from "../config";
 import type { HudSnapshot, WeaponType } from "../events/types";
 
-import { firearms } from "./sprites";
-
-const heart = ["items", 1] as const;
-const emptyHeart = ["items", 2] as const;
-
-const shieldActive = 0x38bdf8;
-const shieldHighlight = 0xf0f9ff;
-const shieldShade = 0x0284c7;
-const shieldDepleted = 0x334155;
-const shieldDepletedInner = 0x1e293b;
+import { firearms, items } from "./sprites";
 
 const weaponLabels: Record<WeaponType, string> = {
   pistol: "PISTOL",
@@ -75,8 +66,12 @@ export class HudOverlay {
     g.fillStyle(0x060b19, 0.92).fillRect(0, 0, viewport.width, 46);
     g.fillStyle(0x40526e).fillRect(0, 44, viewport.width, 2);
     const alive = hud.lives > 0;
-    g.stamp(alive ? heart : emptyHeart, 12, 14);
-    drawHudShield(g, 34, 14, alive && hud.shielded);
+    g.stamp(alive ? items.heart : items.emptyHeart, 12, 14);
+    g.stamp(
+      alive && hud.shielded ? items.shieldActive : items.shieldDepleted,
+      34,
+      14,
+    );
     g.fillStyle(0x40526e).fillRect(139, 12, 2, 20);
     g.stamp(firearms[hud.weapon], 151, 17);
     this.leftText.setText(`LIVES ${hud.lives}`);
@@ -96,28 +91,4 @@ export class HudOverlay {
     this.centerText.destroy();
     this.rightText.destroy();
   }
-}
-
-/** Draw an 18×18 Energy Shield HUD badge (cyan when active, slate when depleted). */
-function drawHudShield(
-  g: FrameCanvas,
-  x: number,
-  y: number,
-  active: boolean,
-): void {
-  g.fillStyle(active ? 0x090c1b : shieldDepleted)
-    .fillRect(x + 1, y, 16, 10)
-    .fillRect(x + 2, y + 10, 14, 3)
-    .fillRect(x + 4, y + 13, 10, 3)
-    .fillRect(x + 7, y + 16, 4, 2);
-  // Keep scanline y + 6 (y = 20 on HUD) solid primary cyan across 14 px when active.
-  g.fillStyle(active ? shieldActive : shieldDepletedInner)
-    .fillRect(x + 2, y + 2, 14, 7)
-    .fillRect(x + 3, y + 9, 12, 3)
-    .fillRect(x + 5, y + 12, 8, 3);
-  if (!active) return;
-  g.fillStyle(shieldShade)
-    .fillRect(x + 3, y + 9, 12, 3)
-    .fillRect(x + 5, y + 12, 8, 3);
-  g.fillStyle(shieldHighlight).fillRect(x + 4, y + 3, 4, 2);
 }

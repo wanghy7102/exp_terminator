@@ -81,7 +81,9 @@ test.describe("touch pad", () => {
     const canvas = page.locator("canvas");
     await expect(canvas).toHaveAttribute("data-screen", "playing");
     const startX = Number(await canvas.getAttribute("data-player-x"));
-    const startLiftY = Number(await canvas.getAttribute("data-lift-y"));
+    const startLiftY = Number(
+      (await canvas.getAttribute("data-lift-y"))?.split(",")[0],
+    );
     const padBox = await page.locator("#pad-right").boundingBox();
     const canvasBox = await canvas.boundingBox();
     if (!padBox || !canvasBox) throw Error("Missing bounds");
@@ -109,7 +111,11 @@ test.describe("touch pad", () => {
       touchPoints: [widgetPt],
     });
     await expect
-      .poll(() => canvas.evaluate((c) => Number(c.getAttribute("data-lift-y"))))
+      .poll(() =>
+        canvas.evaluate((c) =>
+          Number(c.getAttribute("data-lift-y")?.split(",")[0]),
+        ),
+      )
       .toBeLessThan(startLiftY);
     await expect
       .poll(() =>
