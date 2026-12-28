@@ -42,8 +42,13 @@ export class CollisionResolver {
       loop.on("enemy:killed", ({ id }) => {
         this.killedEnemyIds.add(id);
       }),
+      // A respawn in this tick must never inherit the old body's gate overlap.
+      loop.on("player:died", () => {
+        this.player = null;
+      }),
       loop.on("collisions:shots", () => this.resolvePlayerProjectiles(loop)),
       loop.on("collisions:resolve", () => this.resolve(loop)),
+      loop.on("collisions:extract", () => this.resolveGoal(loop)),
     ]);
   }
 
@@ -57,13 +62,12 @@ export class CollisionResolver {
     this.killedEnemyIds.clear();
   }
 
-  /** Resolve combat, pickups, enemy damage, and goal checks in deterministic order. */
+  /** Resolve pickups and incoming damage in deterministic order. */
   private resolve(loop: EventLoop<Events>): void {
     if (!this.player || this.player.dead) return;
     this.resolvePowerUps(loop, this.player);
     this.resolveEnemyProjectiles(loop, this.player);
     this.resolveEnemyContact(loop, this.player);
-    this.resolveGoal(loop, this.player);
   }
 
   /** Test player shots against active Terminators, handling rockets and piercing lasers. */
@@ -178,7 +182,9 @@ export class CollisionResolver {
   }
 
   /** Complete the current stage when Sarah reaches the Extraction Gate. */
-  private resolveGoal(loop: EventLoop<Events>, player: PlayerHitbox): void {
+  private resolveGoal(loop: EventLoop<Events>): void {
+    const player = this.player;
+    if (!player || player.dead) return;
     if (this.goal && rectsOverlap(player.rect, this.goal)) {
       loop.emit({ type: "player:reachedGoal" });
     }

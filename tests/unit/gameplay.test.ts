@@ -493,3 +493,82 @@ it("pauses the sector transition with one tick left until explicit resume", () =
     h.dispose();
   }
 });
+
+/** Inject simultaneous gate and enemy overlaps at collection, leaving damage and scoring intact. */
+function arrangeGateContact(h: ReturnType<typeof createHarness>) {
+  const rect = h.player;
+  return h.loop.on("collisions:collect", () => {
+    h.loop.emit({ type: "hitbox:goal", rect });
+    h.loop.emit({
+      type: "hitbox:enemies",
+      hitboxes: [{ id: 1, kind: "trooper", rect, hp: 1 }],
+    });
+  });
+}
+
+it.each([
+  [1, 0],
+  [runRules.initialLives, 0],
+  [1, getStageCount() - 1],
+])(
+  "settles a lethal gate collision with %i lives remaining in stage index %i",
+  (lives, stageIndex) => {
+    const h = createHarness();
+    try {
+      for (let i = 0; i < stageIndex; i++) {
+        h.loop.emit({ type: "player:reachedGoal" });
+        h.step(runRules.stageClearDelayTicks);
+      }
+      const scoreBeforeHit = h.hud.score;
+      for (let spent = lives; spent < runRules.initialLives; spent++)
+        h.loop.emit({ type: "player:died" });
+      h.step(physics.invulnerableTicks);
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x });
+      h.step(physics.invulnerableTicks);
+      expect(h.player.size).toBe("small");
+      expect(h.hud.lives).toBe(lives);
+      const stop = arrangeGateContact(h);
+      h.step();
+      stop();
+      expect(h.hud.lives).toBe(lives - 1);
+      expect(h.hud.score).toBe(scoreBeforeHit);
+      expect(h.hud.screen).toBe(lives === 1 ? "gameover" : "playing");
+      h.step(runRules.stageClearDelayTicks);
+      expect(h.hud.stageIndex).toBe(stageIndex);
+    } finally {
+      h.dispose();
+    }
+  },
+);
+
+it("awards victory once on surviving a final gate hit and resets on Play Again", () => {
+  const h = createHarness();
+  try {
+    for (let i = 1; i < getStageCount(); i++) {
+      h.loop.emit({ type: "player:reachedGoal" });
+      h.step(runRules.stageClearDelayTicks);
+    }
+    let extractions = 0;
+    h.loop.on("player:reachedGoal", () => extractions++);
+    const stop = arrangeGateContact(h);
+    h.step(2);
+    stop();
+    expect(h.player.size).toBe("small");
+    expect(h.hud.screen).toBe("victory");
+    expect(extractions).toBe(1);
+    expect(h.hud.score).toBe(getStageCount() * runRules.stageClearBonusScore);
+    h.loop.emit({ type: "game:restart" });
+    h.step();
+    expect(h.hud).toMatchObject({
+      screen: "playing",
+      lives: runRules.initialLives,
+      stageIndex: 0,
+      score: 0,
+      kills: 0,
+      weapon: "pistol",
+      playerSize: "big",
+    });
+  } finally {
+    h.dispose();
+  }
+});
