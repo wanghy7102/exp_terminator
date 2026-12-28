@@ -16,6 +16,7 @@ export function drawSarah(
   g: Graphics,
   player: PlayerSnapshot,
   cameraX: number,
+  recoilPx: number,
 ): void {
   if (player.dead) return;
   const { width, size, facing, weapon, runFrame, moving } = player;
@@ -33,7 +34,7 @@ export function drawSarah(
   const gunY = y + Math.round(player.height * 0.42);
   g.stamp(
     firearms[weapon],
-    origin + facing * (width - 4),
+    origin + facing * (width - 4 - recoilPx),
     gunY - (weapon === "rocket" ? 6 : 3),
     facing,
   );

@@ -2,7 +2,7 @@
 
 Approved
 
-A browser-based Mario-style side-scrolling platformer featuring **Sarah Connor** fighting chrome **Terminators** across 3 industrial sectors on desktop and mobile viewports (keyboard controls primary).
+A browser-based Mario-style side-scrolling platformer featuring **Sarah Connor** fighting chrome **Terminators** across 3 industrial sectors on desktop and mobile viewports (keyboard and multi-touch controls).
 
 ## Core Requirements
 

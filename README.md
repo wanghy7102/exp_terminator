@@ -13,6 +13,8 @@ Play as **Sarah Connor** fighting across 3 industrial sectors against chrome **T
 
 ## Controls
 
+Touch screens have separate movement, jump, fire and pause buttons below the playfield. Hold multiple buttons together to run and shoot.
+
 - **Start or resume** with Enter when the primary button is focused.
 - **Move**: `A`/`D` or `←`/`→`
 - **Jump**: `W`, `↑`, or `Space` (hold longer for higher jumps)
