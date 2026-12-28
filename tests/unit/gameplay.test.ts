@@ -404,3 +404,36 @@ it.each([1, 2, 3])(
     expect(result.metrics.kills).toBeGreaterThan(0);
   },
 );
+
+it.each([0, 1])(
+  "checks a jump at the ledge grace limit plus %i ticks",
+  (extra) => {
+    const h = createHarness();
+    try {
+      const run = { ...idle, moveX: 1 as const };
+      for (let i = 0; i < 3 * ticksPerSecond && h.player.grounded; i++)
+        h.step(1, run);
+      expect(h.player.grounded).toBe(false);
+      h.step(physics.coyoteTicks - 1 + extra, run);
+      const y = h.player.y;
+      h.step(1, { ...run, jumpPressed: true, jumpHeld: true });
+      if (extra === 0) expect(h.player.y).toBeLessThan(y);
+      else expect(h.player.y).toBeGreaterThan(y);
+    } finally {
+      h.dispose();
+    }
+  },
+);
+
+it("repeats a held pistol shot only after its full cooldown", () => {
+  const h = createHarness();
+  try {
+    const fire = { ...idle, fireHeld: true };
+    h.step(weapons.pistol.cooldownTicks, fire);
+    expect(h.projectiles.map((p) => p.weapon)).toEqual(["pistol"]);
+    h.step(1, fire);
+    expect(h.projectiles.map((p) => p.weapon)).toEqual(["pistol", "pistol"]);
+  } finally {
+    h.dispose();
+  }
+});
