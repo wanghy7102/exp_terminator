@@ -30,3 +30,23 @@ Run `npm run benchmark` at 60 Hz from a fresh start on seeds 1–3. The 90-secon
 | Passive  | No commands                                      | 0 / 0 / 3                | —                |
 
 Moving profiles hold right and check for gaps 0.9–1.1 tiles ahead, using seeded jitter. They hold jumps until landing. The expert spends 37.35 s actively playing and 4 s in transitions. M6 used two uncounted warmup ticks. M7 starts immediately so enemy timing can differ. No loadout overrides or resource grants.
+
+## M8 pacing and weapon comparison
+
+Compared M7 (`ffe6239`) with an 11-tick pistol cooldown instead of 12. All other tuning, seeds and policies stayed fixed. The 40–50 s expert target brackets M7's continuous-run benchmark and allows brief recovery. Run `npm run benchmark` to repeat.
+
+- All three beginner trials reached sector 3, up from sector 2. They still lost to combat after 40.85 active seconds, with 19 kills and two pickups (2.94 pickups per active minute). The old policy had eight kills and one pickup over 29.77 active seconds. No extra lives were given.
+- Expert, average and recovery retained three victories each at 41.35, 42.16 and 43.83 mean seconds respectively. All passive runs timed out. The expert averaged 3.21 pickups and 45 kills per active minute.
+- Sectors contain 10, 11 and 12 enemies across 94, 98 and 102 columns, or 10.64, 11.22 and 11.76 enemies per 100 columns. Pressure peaks in sector 2 for two weapon policies despite higher density in sector 3. Retain the density curve.
+
+### Assisted weapon trials
+
+Each row covers three wins on the same seeds before and after tuning. Force the weapon at spawn and after changes. Ignore synthetic pickup score. Real pickups still reset cooldown. Sector times exclude transitions, while total time includes four seconds of banners.
+
+| Weapon  | Sector 1 s | Sector 2 s | Sector 3 s | Total s | Combat deaths per run |
+| ------- | ---------: | ---------: | ---------: | ------: | --------------------: |
+| Shotgun |      11.97 |      16.52 |      13.97 |   46.45 |                     2 |
+| Rocket  |      11.83 |      20.10 |      12.95 |   48.88 |                     1 |
+| Laser   |      11.83 |      12.40 |      12.95 |   41.18 |                     0 |
+
+Piercing fire wins on this straight route. These policies skip optional crates and cannot measure human aim, exploration or perceived difficulty.

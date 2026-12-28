@@ -35,3 +35,7 @@ Approved
 
 - [x] Crate bump, shrink/grow foot alignment, shotgun spread, rocket splash, piercing laser, death/gameover, and stage-clear/victory covered in `tests/unit/gameplay.test.ts`.
 - [x] Automated input-only campaign attempts cover three seeds, plus tests for a safe opening, tap jumping to the first weapon, and same-tick kill/contact ordering.
+
+## M8 pacing
+
+Use a 40–50 second reference window including transitions for the unassisted continuous-run expert policy on seeds 1–3. This is a regression target, not a countdown for players. Keep all sectors reachable by the intermittent-fire beginner policy. The pistol repeats every 11 ticks. Record weapon comparisons separately as rehearsals.

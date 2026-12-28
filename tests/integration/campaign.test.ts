@@ -25,6 +25,8 @@ it.each(profiles)(
     expect(stats.runs).toBe(3);
     for (const { metrics, outcome, seconds } of runs) {
       expect(metrics.activeSeconds).toBeLessThanOrEqual(seconds + 1e-8);
+      if (profile === "beginner")
+        expect(metrics.stage).toBeGreaterThanOrEqual(2);
       if (profile === "passive") {
         expect(outcome).toBe("timeout");
         expect(metrics.kills).toBe(0);
