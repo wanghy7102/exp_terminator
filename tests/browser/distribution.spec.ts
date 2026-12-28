@@ -65,15 +65,21 @@ for (const base of ["/", "/games/exp-terminator/"]) {
         expect(expectedImages.length).toBeGreaterThan(0);
         expect(imageHashes(dir, [...images])).toEqual(expectedImages);
         await page.keyboard.press("Escape");
+        await page.locator("#btn-mute").click();
         await page.locator("#btn-restart").click();
         await expect(page.locator("#panel-playing")).toBeVisible();
         await expect(page.locator("canvas")).not.toHaveAttribute(
           "data-screen",
           /.+/,
         );
+        await page.keyboard.press("Escape");
+        await expect(page.locator("#btn-mute")).toHaveText("Sound: Off");
         await page.setViewportSize({ width: 390, height: 844 });
         await page.reload();
         await expect(page.locator("main canvas")).toBeInViewport({ ratio: 1 });
+        await page.locator("#btn-start").click();
+        await page.keyboard.press("Escape");
+        await expect(page.locator("#btn-mute")).toHaveText("Sound: Off");
         expect(failures).toEqual([]);
       } finally {
         await server.close();

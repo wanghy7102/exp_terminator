@@ -39,7 +39,7 @@ Open the local URL printed by Vite. Run the full validation suite:
 npm run check
 ```
 
-`npm run check` runs Prettier formatting, ESLint architectural checks, TypeScript typecheck, Vitest unit & integration tests, Vite production build, ZIP packaging (`distribution/exp-terminator-v0.1.0.zip`), and Playwright Chromium tests (preview `:4173`, fixture `:4174`, extracted ZIP previews `:4190`).
+`npm run check` runs Prettier formatting, ESLint architectural checks, TypeScript typecheck, Vitest unit & integration tests, Vite production build, ZIP packaging (`distribution/exp-terminator-v0.2.0.zip`), and Playwright Chromium tests (preview `:4173`, fixture `:4174`, extracted ZIP previews `:4190`).
 
 ## Docs
 

@@ -1,12 +1,9 @@
-# Ci Cd
+# Candidate and distribution
 
-Foundation default
+[M11 review](https://github.com/wanghy7102/exp_terminator/issues/29) · [Candidate evidence](../docs/release-candidate.md)
 
-Require PR checks. Verify relative paths under a prefix and root index.html inside the release ZIP. Smoke-test the extracted game before uploading. Obtain approval before tagging or publishing.
+Build from a clean checkout using Node 24 and npm ci. Package the contents of dist under a root index.html. Identical inputs on the same toolchain must retain the same SHA-256 after changes to file times or iteration order.
 
-## Acceptance
+Verify the adjacent checksum and play the extracted ZIP at both / and /games/exp-terminator/. Reject absolute asset URLs or missing images. Muting must survive restart and a phone-sized reload.
 
-- [ ] Record approved behavior and a boundary case.
-- [ ] Link the milestone issue and verification evidence.
-
-The default release workflow creates a draft with the exact tested ZIP and SHA-256 file. Verify both again after download. Follow docs/release-candidate.md. Publication requires owner authorization.
+Require passing PR checks. Tagging and publishing each require owner approval. A matching version tag creates a draft release with the tested archive and checksum. Verify both again after download.
