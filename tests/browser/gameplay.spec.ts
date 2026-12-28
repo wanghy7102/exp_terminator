@@ -57,3 +57,15 @@ test("Enter activates the primary menu action without a mouse", async ({
   await page.keyboard.press("Enter");
   await expect(canvas).toHaveAttribute("data-screen", "playing");
 });
+test("focus restoration leaves the mission paused", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4174/");
+  await page.locator("#btn-start").click();
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await expect(canvas).toHaveAttribute("data-screen", "paused");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.locator("#btn-resume")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+});

@@ -74,12 +74,13 @@ export class RunState {
     this.setScreen(loop, "playing");
   }
 
-  /** Toggle pause cleanly only while actively playing or paused. */
+  /** Freeze play or the sector countdown until an explicit resume. */
   private setPause(loop: EventLoop<Events>, pause: boolean): void {
-    if (pause && this.screen === "playing") {
+    if (pause && (this.screen === "playing" || this.screen === "stageClear")) {
       this.setScreen(loop, "paused");
     } else if (!pause && this.screen === "paused") {
-      this.setScreen(loop, "playing");
+      // Only an unfinished sector transition has a positive timer.
+      this.setScreen(loop, this.stageClearTimer > 0 ? "stageClear" : "playing");
     }
   }
 

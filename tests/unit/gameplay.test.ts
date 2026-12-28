@@ -472,3 +472,24 @@ it("stops recoil at the left boundary", () => {
     h.dispose();
   }
 });
+it("pauses the sector transition with one tick left until explicit resume", () => {
+  const h = createHarness();
+  try {
+    h.loop.emit({ type: "player:reachedGoal" });
+    h.step(runRules.stageClearDelayTicks - 1);
+    expect(h.hud.screen).toBe("stageClear");
+    h.loop.emit({ type: "game:pause" });
+    h.loop.emit({ type: "game:pause" });
+    h.step(runRules.stageClearDelayTicks);
+    expect(h.hud.screen).toBe("paused");
+    expect(h.hud.stageIndex).toBe(0);
+    h.loop.emit({ type: "game:resume" });
+    h.step(0);
+    expect(h.hud.screen).toBe("stageClear");
+    h.step();
+    expect(h.hud.stageIndex).toBe(1);
+    expect(h.hud.screen).toBe("playing");
+  } finally {
+    h.dispose();
+  }
+});
