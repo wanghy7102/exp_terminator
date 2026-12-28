@@ -31,7 +31,7 @@ interface ActiveProjectile {
   ageTicks: number;
 }
 
-/** Own all active player shots and Terminator plasma bolts. */
+/** Own all active player shots and downward Drone bolts. */
 export class ProjectileManager {
   private grid: readonly (readonly TileKind[])[] = [];
   private stageWidth: number = viewport.width;

@@ -18,6 +18,10 @@ export const physics = {
   knockbackVy: -5.5,
   knockbackVx: 3.2,
   knockbackTicks: 4,
+  stompDamage: 3,
+  stompBounceVy: -8.2,
+  stompTolerancePx: 10,
+  stompGraceTicks: 6,
   cameraLeadPx: 260,
   enemyActiveMarginLeft: 160,
   enemyActiveMarginRight: 240,
@@ -27,8 +31,8 @@ export const playerSize = { width: 24, height: 46 } as const;
 
 export const enemyConfigs = {
   trooper: { width: 26, height: 44, hp: 2, speed: 1.15, score: 200 },
-  gunner: { width: 26, height: 44, hp: 3, speed: 0.9, score: 300 },
   heavy: { width: 30, height: 48, hp: 6, speed: 0.75, score: 500 },
+  drone: { width: 28, height: 22, hp: 2, speed: 1.25, score: 300 },
 } as const;
 
 export const powerUpSize = 24;
@@ -116,14 +120,14 @@ export const weapons = {
   },
 } as const satisfies Record<string, WeaponSpec>;
 
-export const enemyPlasmaConfig = {
-  speed: 4.5,
-  width: 12,
-  height: 6,
-  maxDistance: 420,
-  fireCooldownTicks: 110,
-  initialFireDelayTicks: 40,
-  rangeX: 340,
+export const droneBoltConfig = {
+  speed: 4.2,
+  width: 6,
+  height: 12,
+  maxDistance: 460,
+  fireCooldownTicks: 95,
+  initialFireDelayTicks: 35,
+  rangeX: 220,
 } as const;
 
 export const fxDurations = {

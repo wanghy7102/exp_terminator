@@ -56,6 +56,8 @@ export class SoundSynth {
     if (this.muted || !this.context || this.context.state !== "running") return;
     const specs: Record<SoundCue, [OscillatorType, number, number, number]> = {
       jump: ["square", 240, 480, 0.09],
+      stomp: ["triangle", 190, 420, 0.1],
+      droneFire: ["sawtooth", 760, 260, 0.11],
       shieldPickup: ["triangle", 420, 860, 0.2],
       shieldBreak: ["sawtooth", 480, 150, 0.22],
       powerup: ["square", 440, 880, 0.18],

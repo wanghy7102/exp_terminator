@@ -14,4 +14,4 @@ All score values stay centralized in `src/config.ts` (`enemyConfigs`, `runRules`
 ## Acceptance
 
 - [x] Score values centralized in `src/config.ts` (`enemyConfigs`, `runRules`) and verified in unit tests (v0.2.0 baseline).
-- [ ] v0.3 values (`drone` replacing `gunner`, `shield` bonus replacing Mushroom bonus, stomp kills awarding full enemy score) verified in unit tests.
+- [x] v0.3 values (`drone` replacing `gunner`, `shield` bonus replacing Mushroom bonus, stomp kills awarding full enemy score) verified in unit tests.

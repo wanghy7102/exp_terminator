@@ -131,3 +131,32 @@ export function hasFloorAhead(
   const footRow = Math.floor((rect.y + rect.height + 2) / tileSize);
   return isSolidTile(tileAt(grid, probeCol, footRow));
 }
+
+/** Check whether any solid tile exists beneath a column starting from fromRow. */
+export function hasGroundBelow(
+  grid: readonly (readonly TileKind[])[],
+  col: number,
+  fromRow: number,
+): boolean {
+  const startRow = Math.max(0, fromRow);
+  for (let row = startRow; row < grid.length; row++) {
+    if (isSolidTile(tileAt(grid, col, row))) return true;
+  }
+  return false;
+}
+
+/** Check whether every column beneath a hovering Drone span contains solid ground. */
+export function isDroneSpanSupported(
+  grid: readonly (readonly TileKind[])[],
+  x: number,
+  width: number,
+  bottomRow: number,
+): boolean {
+  if (x < 0) return false;
+  const leftCol = Math.floor(x / tileSize);
+  const rightCol = Math.floor((x + width - 0.01) / tileSize);
+  for (let col = leftCol; col <= rightCol; col++) {
+    if (!hasGroundBelow(grid, col, bottomRow)) return false;
+  }
+  return true;
+}

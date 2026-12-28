@@ -1,6 +1,6 @@
 import {
+  droneBoltConfig,
   enemyConfigs,
-  enemyPlasmaConfig,
   fxDurations,
   physics,
   tileSize,
@@ -20,6 +20,7 @@ import type {
 import {
   circleOverlapsRect,
   hasFloorAhead,
+  isDroneSpanSupported,
   moveHorizontalWithTiles,
   moveVerticalWithTiles,
 } from "../utils/tilePhysics";
@@ -43,7 +44,7 @@ interface ActiveEnemy {
   walkFrame: number;
 }
 
-/** Own all Terminator enemies, patrol AI, gunner plasma attacks, and damage resolution. */
+/** Own melee Terminators (trooper, heavy), hovering downward-firing Drones, and damage. */
 export class EnemyManager {
   private grid: readonly (readonly TileKind[])[] = [];
   private stageWidth: number = viewport.width;
@@ -54,7 +55,7 @@ export class EnemyManager {
   private nextId = 1;
   private enemies: ActiveEnemy[] = [];
 
-  /** Subscribe enemy spawning, patrol AI, projectile hits, and snapshots to the loop. */
+  /** Subscribe enemy spawning, patrol AI, stomp/projectile hits, and snapshots to the loop. */
   connect(loop: EventLoop<Events>) {
     return combineUnsubscribes([
       loop.on("game:stageLoaded", ({ stage }) => {
@@ -77,6 +78,9 @@ export class EnemyManager {
       loop.on("projectile:hitEnemy", ({ enemyId, damage, x, y }) =>
         this.damageById(loop, enemyId, damage, x, y),
       ),
+      loop.on("player:stompedEnemy", ({ enemyId, damage, x, y }) =>
+        this.damageById(loop, enemyId, damage, x, y),
+      ),
       loop.on("projectile:exploded", ({ x, y, radius, damage }) =>
         this.applyExplosion(loop, x, y, radius, damage),
       ),
@@ -91,11 +95,15 @@ export class EnemyManager {
     this.enemies = spawns.map((spawn) => {
       const cfg = enemyConfigs[spawn.kind];
       const facing: Facing = spawn.patrolDir ?? -1;
+      const y =
+        spawn.kind === "drone"
+          ? spawn.row * tileSize + Math.round((tileSize - cfg.height) / 2)
+          : (spawn.row + 1) * tileSize - cfg.height;
       return {
         id: this.nextId++,
         kind: spawn.kind,
         x: spawn.col * tileSize + (tileSize - cfg.width) / 2,
-        y: (spawn.row + 1) * tileSize - cfg.height,
+        y,
         vx: facing * cfg.speed,
         vy: 0,
         width: cfg.width,
@@ -105,14 +113,14 @@ export class EnemyManager {
         maxHp: cfg.hp,
         speed: cfg.speed,
         score: cfg.score,
-        fireTimer: enemyPlasmaConfig.initialFireDelayTicks,
+        fireTimer: droneBoltConfig.initialFireDelayTicks,
         hitFlashTicks: 0,
         walkFrame: 0,
       };
     });
   }
 
-  /** Advance active Terminators within the camera band. */
+  /** Advance active Terminators and Drones within the camera band. */
   private step(loop: EventLoop<Events>): void {
     if (!this.playing) return;
     const minActiveX = this.cameraX - physics.enemyActiveMarginLeft;
@@ -121,12 +129,13 @@ export class EnemyManager {
     for (const enemy of this.enemies) {
       if (enemy.hitFlashTicks > 0) enemy.hitFlashTicks -= 1;
       if (enemy.x < minActiveX || enemy.x > maxActiveX) continue;
-      this.stepEnemy(loop, enemy);
+      if (enemy.kind === "drone") this.stepDrone(loop, enemy);
+      else this.stepTerminator(enemy);
     }
   }
 
-  /** Apply patrol movement, ledge reversal, gravity, and gunner shots for one Terminator. */
-  private stepEnemy(loop: EventLoop<Events>, enemy: ActiveEnemy): void {
+  /** Apply ground-only melee patrol movement with ledge and wall reversal. */
+  private stepTerminator(enemy: ActiveEnemy): void {
     const rect: Rect = enemy;
     enemy.vy = Math.min(physics.maxFallSpeed, enemy.vy + physics.gravity);
     const vertical = moveVerticalWithTiles(this.grid, rect, enemy.vy);
@@ -148,41 +157,60 @@ export class EnemyManager {
     enemy.x = horizontal.x;
     if (horizontal.hitWall) enemy.facing = enemy.facing > 0 ? -1 : 1;
     enemy.walkFrame += 0.14;
-    if (enemy.kind === "gunner") this.tryGunnerFire(loop, enemy);
   }
 
-  /** Fire a red plasma bolt when a Gunner has clear horizontal range to Sarah. */
-  private tryGunnerFire(loop: EventLoop<Events>, enemy: ActiveEnemy): void {
+  /** Patrol a hovering Drone strictly over contiguous solid ground spans and fire downward. */
+  private stepDrone(loop: EventLoop<Events>, enemy: ActiveEnemy): void {
+    enemy.vy = 0;
+    const bottomRow = Math.floor((enemy.y + enemy.height) / tileSize);
+    const horizontal = moveHorizontalWithTiles(
+      this.grid,
+      enemy,
+      enemy.facing * enemy.speed,
+      this.stageWidth,
+    );
+    const supported =
+      !horizontal.hitWall &&
+      isDroneSpanSupported(this.grid, horizontal.x, enemy.width, bottomRow);
+    if (supported) enemy.x = horizontal.x;
+    else enemy.facing = enemy.facing > 0 ? -1 : 1;
+    enemy.walkFrame += 0.25;
+    this.tryDroneFire(loop, enemy);
+  }
+
+  /** Fire a downward bolt when Sarah is below the Drone within horizontal trigger range. */
+  private tryDroneFire(loop: EventLoop<Events>, enemy: ActiveEnemy): void {
     if (enemy.fireTimer > 0) {
       enemy.fireTimer -= 1;
       return;
     }
-    const dx = this.playerX - (enemy.x + enemy.width / 2);
-    const dy = Math.abs(this.playerY - (enemy.y + enemy.height / 2));
-    if (Math.abs(dx) > enemyPlasmaConfig.rangeX || dy > 110) return;
-    const dir: Facing = dx >= 0 ? 1 : -1;
-    enemy.facing = dir;
-    enemy.fireTimer = enemyPlasmaConfig.fireCooldownTicks;
+    const centerX = enemy.x + enemy.width / 2;
+    const dx = Math.abs(this.playerX - centerX);
+    if (this.playerY <= enemy.y + enemy.height || dx > droneBoltConfig.rangeX) {
+      return;
+    }
+    enemy.fireTimer = droneBoltConfig.fireCooldownTicks;
     loop.emit({
       type: "projectile:spawn",
       owner: "enemy",
-      weapon: "plasma",
-      x: dir > 0 ? enemy.x + enemy.width : enemy.x - enemyPlasmaConfig.width,
-      y: enemy.y + Math.round(enemy.height * 0.42),
-      vx: dir * enemyPlasmaConfig.speed,
-      vy: 0,
-      width: enemyPlasmaConfig.width,
-      height: enemyPlasmaConfig.height,
+      weapon: "droneBolt",
+      x: Math.round(centerX - droneBoltConfig.width / 2),
+      y: enemy.y + enemy.height,
+      vx: 0,
+      vy: droneBoltConfig.speed,
+      width: droneBoltConfig.width,
+      height: droneBoltConfig.height,
       damage: 1,
-      maxDistance: enemyPlasmaConfig.maxDistance,
+      maxDistance: droneBoltConfig.maxDistance,
       accel: 0,
-      maxSpeed: enemyPlasmaConfig.speed,
+      maxSpeed: droneBoltConfig.speed,
       splashRadius: 0,
       pierce: false,
     });
+    loop.emit({ type: "sound:play", cue: "droneFire" });
   }
 
-  /** Apply direct projectile damage to a single Terminator. */
+  /** Apply direct projectile or stomp damage to a single enemy. */
   private damageById(
     loop: EventLoop<Events>,
     enemyId: number,
@@ -194,7 +222,7 @@ export class EnemyManager {
     if (enemy) this.applyDamage(loop, enemy, damage, hitX, hitY);
   }
 
-  /** Apply rocket splash damage to every Terminator overlapping the blast circle. */
+  /** Apply rocket splash damage to every enemy overlapping the blast circle. */
   private applyExplosion(
     loop: EventLoop<Events>,
     cx: number,
@@ -216,7 +244,7 @@ export class EnemyManager {
     }
   }
 
-  /** Reduce enemy HP, emit impact feedback, and destroy the Terminator at zero HP. */
+  /** Reduce enemy HP, emit impact feedback, and destroy the unit at zero HP. */
   private applyDamage(
     loop: EventLoop<Events>,
     enemy: ActiveEnemy,
@@ -241,7 +269,7 @@ export class EnemyManager {
     this.killEnemy(loop, enemy);
   }
 
-  /** Remove a defeated Terminator and emit score, scrap debris, and audio feedback. */
+  /** Remove a defeated enemy and emit score, scrap debris, and audio feedback. */
   private killEnemy(loop: EventLoop<Events>, enemy: ActiveEnemy): void {
     this.enemies = this.enemies.filter((item) => item.id !== enemy.id);
     const cx = enemy.x + enemy.width / 2;
@@ -274,7 +302,7 @@ export class EnemyManager {
     loop.emit({ type: "sound:play", cue: "enemyKill" });
   }
 
-  /** Publish active Terminator hitboxes for collision resolution. */
+  /** Publish active enemy hitboxes for collision resolution. */
   private emitHitboxes(loop: EventLoop<Events>): void {
     if (!this.playing) return;
     const hitboxes: EnemyHitbox[] = this.enemies.map((e) => ({

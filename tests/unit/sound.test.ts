@@ -73,14 +73,18 @@ it("discards live cues on mute, blur and teardown without replaying stale effect
     play();
     loop.emit({ type: "sound:play", cue: "shieldPickup" });
     loop.emit({ type: "sound:play", cue: "shieldBreak" });
-    expect(voices).toHaveLength(6);
+    loop.emit({ type: "sound:play", cue: "stomp" });
+    loop.emit({ type: "sound:play", cue: "droneFire" });
+    expect(voices).toHaveLength(8);
     dispose();
     expect(close).toHaveBeenCalledOnce();
     expect(voices[3]?.disconnect).toHaveBeenCalledOnce();
     expect(voices[4]?.disconnect).toHaveBeenCalledOnce();
     expect(voices[5]?.disconnect).toHaveBeenCalledOnce();
+    expect(voices[6]?.disconnect).toHaveBeenCalledOnce();
+    expect(voices[7]?.disconnect).toHaveBeenCalledOnce();
     play();
-    expect(voices).toHaveLength(6);
+    expect(voices).toHaveLength(8);
   } finally {
     vi.unstubAllGlobals();
   }
