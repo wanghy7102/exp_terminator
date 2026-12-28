@@ -18,7 +18,7 @@ test("player can start, move, jump, fire, pause, and resume cleanly", async ({
 
   await page.getByRole("button", { name: "Start Mission" }).click();
   await expect(canvas).toHaveAttribute("data-screen", "playing");
-  await expect(canvas).toHaveAttribute("data-player-size", "big");
+  await expect(canvas).toHaveAttribute("data-shielded", "true");
   await expect(canvas).toHaveAttribute("data-weapon", "pistol");
 
   const startX = Number(await canvas.getAttribute("data-player-x"));
@@ -70,7 +70,7 @@ test("focus restoration leaves the mission paused", async ({ page }) => {
   await expect(canvas).toHaveAttribute("data-screen", "playing");
 });
 
-test("full health renders two red hearts in the gameplay HUD", async ({
+test("full status renders a red life heart and cyan shield badge in the HUD", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -84,24 +84,28 @@ test("full health renders two red hearts in the gameplay HUD", async ({
           throw Error("Missing canvas");
         const ctx = element.getContext("2d");
         if (!ctx) throw Error("Missing game context");
-        // Sample a horizontal scanline through the body of each heart in logical pixels.
-        return [12, 34].map((x) => {
-          const row = ctx.getImageData(x, 20, 18, 1).data;
+        const countColor = (
+          startX: number,
+          target: readonly [number, number, number],
+        ) => {
+          const row = ctx.getImageData(startX, 20, 18, 1).data;
           let count = 0;
           for (let i = 0; i < row.length; i += 4) {
             if (
-              row[i] === 255 &&
-              row[i + 1] === 50 &&
-              row[i + 2] === 68 &&
+              row[i] === target[0] &&
+              row[i + 1] === target[1] &&
+              row[i + 2] === target[2] &&
               row[i + 3] === 255
             )
               count++;
           }
           return count;
-        });
+        };
+        // Sample a horizontal scanline through the life heart and active shield badge.
+        return [countColor(12, [255, 50, 68]), countColor(34, [56, 189, 248])];
       }),
     )
-    .toEqual([16, 16]);
+    .toEqual([16, 14]);
 });
 test("the pause menu preserves mute across a fresh game load", async ({
   page,

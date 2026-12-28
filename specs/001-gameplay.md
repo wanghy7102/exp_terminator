@@ -1,6 +1,6 @@
 # Gameplay
 
-Revised for v0.3 — Pending owner approval
+Approved (v0.3)
 
 All gameplay and presentation route through `EventLoop` using ordered synchronous FIFO phases (see [Architecture](007-architecture.md)). Unconfirmed numeric tuning defaults introduced for v0.3 are labeled _(proposal)_.
 

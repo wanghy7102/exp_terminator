@@ -1,10 +1,16 @@
-import { physics, playerSizes, tileSize, viewport, weapons } from "../config";
+import {
+  physics,
+  playerSize,
+  runRules,
+  tileSize,
+  viewport,
+  weapons,
+} from "../config";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   Events,
   Facing,
   PlayerCommand,
-  PlayerSize,
   PowerUpKind,
   Rect,
   SoundCue,
@@ -29,7 +35,7 @@ const idleCommand: PlayerCommand = {
   fireHeld: false,
 };
 
-/** Own Sarah Connor's movement, strength state (big/small), weapons, and damage rules. */
+/** Own Sarah Connor's single-size movement, Energy Shield, weapons, and damage rules. */
 export class PlayerEntity {
   private grid: readonly (readonly TileKind[])[] = [];
   private stageWidth: number = viewport.width;
@@ -40,7 +46,7 @@ export class PlayerEntity {
   private vx = 0;
   private vy = 0;
   private facing: Facing = 1;
-  private size: PlayerSize = "big";
+  private shielded = true;
   private weapon: WeaponType = "pistol";
   private grounded = false;
   private coyoteLeft = 0;
@@ -58,12 +64,10 @@ export class PlayerEntity {
       loop.on("game:stageLoaded", ({ stage, preserveLoadout }) => {
         this.grid = stage.grid;
         this.stageWidth = stage.cols * tileSize;
-        if (!preserveLoadout) {
-          this.size = "big";
-          this.weapon = "pistol";
-        }
+        this.shielded = true;
+        if (!preserveLoadout) this.weapon = "pistol";
         this.resetPosition(stage.playerStart.x, stage.playerStart.feetY);
-        loop.emit({ type: "player:sizeChanged", size: this.size });
+        loop.emit({ type: "player:shieldChanged", shielded: this.shielded });
         loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
       }),
       loop.on("game:screenChanged", ({ screen }) => {
@@ -86,14 +90,14 @@ export class PlayerEntity {
 
   /** Return Sarah's current world-space bounding rectangle. */
   private rect(): Rect {
-    return { x: this.x, y: this.y, ...playerSizes[this.size] };
+    return { x: this.x, y: this.y, ...playerSize };
   }
 
   /** Reset kinematic state and place Sarah cleanly at the requested spawn coordinates. */
   private resetPosition(x: number, feetY: number): void {
     Object.assign(this, {
       x,
-      y: feetY - playerSizes[this.size].height,
+      y: feetY - playerSize.height,
       vx: 0,
       vy: 0,
       facing: 1,
@@ -110,17 +114,17 @@ export class PlayerEntity {
     });
   }
 
-  /** Restore Sarah at stage start with full strength and brief invulnerability. */
+  /** Restore Sarah at stage start with an active Shield and brief invulnerability. */
   private respawn(loop: EventLoop<Events>, x: number, feetY: number): void {
-    this.size = "big";
+    this.shielded = true;
     this.weapon = "pistol";
     this.resetPosition(x, feetY);
     this.invulnTicks = physics.invulnerableTicks;
-    loop.emit({ type: "player:sizeChanged", size: this.size });
+    loop.emit({ type: "player:shieldChanged", shielded: this.shielded });
     loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
   }
 
-  /** Advance timers, movement, jumping, crate bumping, pit checks, and firing. */
+  /** Advance timers, movement, jumping, pit checks, and firing. */
   private step(loop: EventLoop<Events>): void {
     if (!this.playing || this.dead) return;
     if (this.invulnTicks > 0) this.invulnTicks -= 1;
@@ -179,7 +183,7 @@ export class PlayerEntity {
     }
   }
 
-  /** Resolve gravity, landing and ceiling impacts after jump input. */
+  /** Resolve gravity, landing, and ceiling impacts after jump input. */
   private updateVertical(loop: EventLoop<Events>): void {
     this.applyJumpInput(loop);
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity);
@@ -188,14 +192,6 @@ export class PlayerEntity {
     this.vy = moved.vy;
     this.grounded = moved.grounded;
     if (this.vy >= 0) this.jumpCutAvailable = false;
-    if (moved.hitCeilingTile) {
-      loop.emit({
-        type: "player:crateBump",
-        col: moved.hitCeilingTile.col,
-        row: moved.hitCeilingTile.row,
-        playerSize: this.size,
-      });
-    }
   }
 
   /** Spawn projectiles according to Sarah's currently equipped weapon. */
@@ -207,9 +203,9 @@ export class PlayerEntity {
       return;
     const spec = weapons[this.weapon];
     this.fireCooldown = spec.cooldownTicks;
-    const dims = playerSizes[this.size];
-    const muzzleX = this.facing > 0 ? this.x + dims.width : this.x - spec.width;
-    const muzzleY = this.y + Math.round(dims.height * 0.42);
+    const muzzleX =
+      this.facing > 0 ? this.x + playerSize.width : this.x - spec.width;
+    const muzzleY = this.y + Math.round(playerSize.height * 0.42);
     for (const shot of buildWeaponProjectiles(
       this.weapon,
       muzzleX,
@@ -229,11 +225,10 @@ export class PlayerEntity {
     text: string,
     color: number,
   ): void {
-    const cx = this.x + playerSizes[this.size].width / 2;
     loop.emit({
       type: "fx:spawn",
       kind: "text",
-      x: cx,
+      x: this.x + playerSize.width / 2,
       y: this.y - 8,
       radius: 0,
       color,
@@ -241,10 +236,10 @@ export class PlayerEntity {
     });
   }
 
-  /** Grow Sarah on mushroom pickups or equip shotgun, rocket launcher, or laser. */
+  /** Activate Shield or equip shotgun, rocket launcher, or laser. */
   private applyPowerUp(loop: EventLoop<Events>, kind: PowerUpKind): void {
-    if (kind === "mushroom") {
-      this.applyMushroom(loop);
+    if (kind === "shield") {
+      this.applyShield(loop);
       return;
     }
     this.weapon = kind;
@@ -255,27 +250,29 @@ export class PlayerEntity {
     loop.emit({ type: "sound:play", cue: "powerup" });
   }
 
-  /** Restore big strength while preserving foot position, or celebrate bonus if already big. */
-  private applyMushroom(loop: EventLoop<Events>): void {
-    if (this.size === "small") {
-      this.y -= playerSizes.big.height - playerSizes.small.height;
-      this.size = "big";
-      loop.emit({ type: "player:sizeChanged", size: "big" });
-      this.emitStatusText(loop, "FULL STRENGTH!", 0x4ade80);
+  /** Restore the 1-hit Energy Shield, or award the bonus if already shielded. */
+  private applyShield(loop: EventLoop<Events>): void {
+    if (!this.shielded) {
+      this.shielded = true;
+      loop.emit({ type: "player:shieldChanged", shielded: true });
+      this.emitStatusText(loop, "SHIELD UP!", 0x38bdf8);
     } else {
-      this.emitStatusText(loop, "+500", 0x4ade80);
+      loop.emit({
+        type: "player:shieldBonus",
+        score: runRules.shieldBonusScore,
+      });
+      this.emitStatusText(loop, `+${runRules.shieldBonusScore}`, 0x38bdf8);
     }
-    loop.emit({ type: "sound:play", cue: "grow" });
+    loop.emit({ type: "sound:play", cue: "shieldPickup" });
   }
 
-  /** Shrink big Sarah to small on Terminator hits, or trigger death when already small. */
+  /** Break Sarah's active Shield with recoil and invulnerability, or lose a life when unshielded. */
   private takeDamage(loop: EventLoop<Events>, sourceX: number): void {
     if (this.invulnTicks > 0 || this.dead || !this.playing) return;
-    if (this.size === "big") {
-      this.y += playerSizes.big.height - playerSizes.small.height;
-      this.size = "small";
+    if (this.shielded) {
+      this.shielded = false;
       this.invulnTicks = physics.invulnerableTicks;
-      const centerX = this.x + playerSizes.big.width / 2;
+      const centerX = this.x + playerSize.width / 2;
       const pushDir: Facing = centerX >= sourceX ? 1 : -1;
       this.knockbackLeft = physics.knockbackTicks;
       this.coyoteLeft = 0;
@@ -284,9 +281,9 @@ export class PlayerEntity {
       this.vy = physics.knockbackVy;
       this.vx = pushDir * physics.knockbackVx;
       this.grounded = false;
-      loop.emit({ type: "player:sizeChanged", size: "small" });
-      this.emitStatusText(loop, "SHRUNK!", 0xfb923c);
-      loop.emit({ type: "sound:play", cue: "shrink" });
+      loop.emit({ type: "player:shieldChanged", shielded: false });
+      this.emitStatusText(loop, "SHIELD DOWN!", 0x38bdf8);
+      loop.emit({ type: "sound:play", cue: "shieldBreak" });
       return;
     }
     this.dead = true;
@@ -301,7 +298,7 @@ export class PlayerEntity {
       type: "hitbox:player",
       hitbox: {
         rect: this.rect(),
-        size: this.size,
+        shielded: this.shielded,
         invulnerable: this.invulnTicks > 0,
         dead: this.dead,
       },
@@ -310,16 +307,15 @@ export class PlayerEntity {
 
   /** Emit Sarah's visual snapshot for rendering. */
   private emitSnapshot(loop: EventLoop<Events>): void {
-    const dims = playerSizes[this.size];
     loop.emit({
       type: "snapshot:player",
       player: {
         x: this.x,
         y: this.y,
-        width: dims.width,
-        height: dims.height,
+        width: playerSize.width,
+        height: playerSize.height,
         facing: this.facing,
-        size: this.size,
+        shielded: this.shielded,
         weapon: this.weapon,
         grounded: this.grounded,
         invulnTicks: this.invulnTicks,

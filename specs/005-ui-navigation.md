@@ -1,6 +1,6 @@
 # UI & Navigation
 
-Revised for v0.3 — Pending owner approval
+Approved (v0.3)
 
 - Accessible overlay panels (`<section>`) managed by `ScreenManager`:
   - `title` — mission overview, icon pickup legend (`Shield`, `Shotgun`, `Rocket`, `Laser`), brief ladder & clickable-lift instructions, Start Mission button

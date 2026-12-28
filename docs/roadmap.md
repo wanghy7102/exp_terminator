@@ -20,12 +20,12 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
-Approval status: **Proposed — pending owner approval before implementation.**
-Progress: **0 / 7 milestones.**
+Approval status: **Approved by owner (PR #34).**
+Progress: **1 / 7 milestones.**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
-- [ ] **M13 Core cleanup, Shield & icon pickups.** Remove `?` crates, Mushrooms, breakable brick shattering, and `big`/`small` shrinking. Keep single-size Sarah, add 1-hit Energy Shield + 3 lives, floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`), HUD Shield badge, and audio/score updates.
+- [x] **M13 Core cleanup, Shield & icon pickups.** Remove `?` crates, Mushrooms, breakable brick shattering, and `big`/`small` shrinking. Keep single-size Sarah, add 1-hit Energy Shield + 3 lives, floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`), HUD Shield badge, and audio/score updates. [Review #35](https://github.com/wanghy7102/exp_terminator/issues/35)
   - Specs: [000](../specs/000-product-requirements.md), [001](../specs/001-gameplay.md), [003](../specs/003-audio.md), [006](../specs/006-scoring.md)
   - Verification: Unit tests for shield absorb/break/bonus/pit-bypass and removal of Mario systems; existing architecture lint guards green.
   - Key risk: Existing v0.2.0 stage blueprints rely on `?` crates—place direct icon pickups temporarily until M17 redesigns all 3 sectors.

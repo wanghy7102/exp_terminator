@@ -8,7 +8,7 @@ test("opening art remains stable with reduced motion", async ({ page }) => {
   // Raw logical pixels avoid CSS resampling and OS-specific font rendering.
   for (const [name, x, y, width, height] of [
     ["player", 50, 368, 60, 48],
-    ["crate", 320, 320, 32, 32],
+    ["pickup", 320, 320, 32, 32],
   ] as const) {
     const png = await canvas.evaluate(
       (source, region) => {

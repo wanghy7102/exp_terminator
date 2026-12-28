@@ -255,7 +255,7 @@ function attachProbe(
     loop.on("snapshot:player", ({ player }) => {
       canvas.setAttribute("data-player-x", String(Math.round(player.x)));
       canvas.setAttribute("data-player-y", String(Math.round(player.y)));
-      canvas.setAttribute("data-player-size", player.size);
+      canvas.setAttribute("data-shielded", String(player.shielded));
       canvas.setAttribute("data-weapon", player.weapon);
     }),
     loop.on("snapshot:projectiles", ({ projectiles }) => {

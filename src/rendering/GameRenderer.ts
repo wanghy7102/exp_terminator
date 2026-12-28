@@ -102,7 +102,8 @@ export class GameRenderer {
       muzzle && !this.reducedMotion
         ? Math.round((4 * muzzle.life) / muzzle.maxLife)
         : 0;
-    if (this.player) drawSarah(g, this.player, cameraX, recoil);
+    if (this.player)
+      drawSarah(g, this.player, cameraX, recoil, this.reducedMotion);
     for (const proj of this.projectiles) drawProjectile(g, proj, cameraX);
     drawFx(g, this.fx, cameraX);
     this.syncFloatingText(scene, textPool, cameraX);

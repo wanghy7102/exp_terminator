@@ -1,21 +1,13 @@
-import {
-  fxDurations,
-  physics,
-  powerUpSize,
-  tileSize,
-  viewport,
-} from "../config";
+import { fxDurations, physics, tileSize, viewport } from "../config";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   Events,
   FxKind,
   FxSnapshot,
-  PowerUpKind,
   Rect,
   StageData,
   TileKind,
 } from "../events/types";
-import { crateKey } from "../utils/stages";
 
 interface ActiveFx {
   readonly id: number;
@@ -29,11 +21,10 @@ interface ActiveFx {
   readonly maxLife: number;
 }
 
-/** Own the active tile grid, camera scroll, crate payloads, and transient visual effects. */
+/** Own the active tile grid, camera scroll, goal gate, and transient visual effects. */
 export class StageEntity {
   private stage?: StageData;
   private grid: TileKind[][] = [];
-  private cratePayloads = new Map<string, PowerUpKind>();
   private goalRect: Rect = { x: 0, y: 0, width: tileSize, height: tileSize };
   private cameraX = 0;
   private stageWidth: number = viewport.width;
@@ -41,7 +32,7 @@ export class StageEntity {
   private nextFxId = 1;
   private fxList: ActiveFx[] = [];
 
-  /** Subscribe stage state, crate bumps, camera tracking, and FX lifecycle to the loop. */
+  /** Subscribe stage state, camera tracking, and FX lifecycle to the loop. */
   connect(loop: EventLoop<Events>) {
     return combineUnsubscribes([
       loop.on("game:stageLoaded", ({ stage }) => this.loadStage(stage)),
@@ -49,9 +40,6 @@ export class StageEntity {
         this.playing = screen === "playing";
       }),
       loop.on("player:respawn", ({ x }) => this.centerCamera(loop, x)),
-      loop.on("player:crateBump", ({ col, row, playerSize }) =>
-        this.handleCrateBump(loop, col, row, playerSize === "big"),
-      ),
       loop.on("fx:spawn", (event) => this.spawnFx(event)),
       loop.on("hitbox:player", ({ hitbox }) =>
         this.centerCamera(loop, hitbox.rect.x),
@@ -66,7 +54,6 @@ export class StageEntity {
   private loadStage(stage: StageData): void {
     this.stage = stage;
     this.grid = stage.grid;
-    this.cratePayloads = stage.cratePayloads;
     this.goalRect = stage.goalRect;
     this.stageWidth = stage.cols * tileSize;
     this.cameraX = 0;
@@ -82,60 +69,6 @@ export class StageEntity {
       this.cameraX = clamped;
       loop.emit({ type: "camera:updated", cameraX: this.cameraX });
     }
-  }
-
-  /** Trigger crate supply drops or big-Sarah brick shattering on upward head bumps. */
-  private handleCrateBump(
-    loop: EventLoop<Events>,
-    col: number,
-    row: number,
-    canBreakBrick: boolean,
-  ): void {
-    const line = this.grid[row];
-    if (!line) return;
-    const tile = line[col];
-    if (tile === "crate") {
-      this.openCrate(loop, line, col, row);
-      return;
-    }
-    if (tile === "brick" && canBreakBrick) {
-      line[col] = "empty";
-      loop.emit({ type: "stage:tileChanged", col, row, tile: "empty" });
-      loop.emit({
-        type: "fx:spawn",
-        kind: "debris",
-        x: col * tileSize + tileSize / 2,
-        y: row * tileSize + tileSize / 2,
-        radius: 18,
-        color: 0xb45309,
-      });
-      loop.emit({ type: "sound:play", cue: "crate" });
-    }
-  }
-
-  /** Convert a bumped supply crate to used and emit its configured power-up. */
-  private openCrate(
-    loop: EventLoop<Events>,
-    line: TileKind[],
-    col: number,
-    row: number,
-  ): void {
-    line[col] = "usedCrate";
-    loop.emit({ type: "stage:tileChanged", col, row, tile: "usedCrate" });
-    const kind = this.cratePayloads.get(crateKey(col, row)) ?? "mushroom";
-    const x = col * tileSize + (tileSize - powerUpSize) / 2;
-    // Weapons dispense underneath into the jumper's path. Mushrooms rise and roll.
-    const y = (row + (kind === "mushroom" ? 0 : 1)) * tileSize;
-    loop.emit({ type: "powerup:spawn", kind, x, y, fromCrate: true });
-    loop.emit({
-      type: "fx:spawn",
-      kind: "spark",
-      x: col * tileSize + tileSize / 2,
-      y: row * tileSize,
-      radius: 14,
-      color: 0xfacc15,
-    });
-    loop.emit({ type: "sound:play", cue: "crate" });
   }
 
   /** Append a short-lived visual effect using configured durations. */

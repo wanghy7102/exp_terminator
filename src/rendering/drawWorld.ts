@@ -4,7 +4,7 @@ import { frameSize, sectorArt } from "./artwork";
 import type { FrameCanvas } from "./FrameCanvas";
 
 const inset = (frameSize - tileSize) / 2;
-const tileFrames = { brick: 4, steel: 5, crate: 6, usedCrate: 7 };
+const tileFrames = { steel: 5 };
 
 /** Select the matching hazard stripes at exposed deck edges. */
 function deckFrame(stage: StageSnapshot, row: number, col: number) {

@@ -17,7 +17,6 @@ export interface VerticalMoveResult {
   readonly y: number;
   readonly vy: number;
   readonly grounded: boolean;
-  readonly hitCeilingTile: TileCoord | null;
 }
 
 /** Check axis-aligned overlap between two rectangles. */
@@ -46,13 +45,7 @@ export function circleOverlapsRect(
 
 /** Return true for tiles that block entity and projectile movement. */
 export function isSolidTile(tile: TileKind): boolean {
-  return (
-    tile === "ground" ||
-    tile === "brick" ||
-    tile === "crate" ||
-    tile === "usedCrate" ||
-    tile === "steel"
-  );
+  return tile === "ground" || tile === "steel";
 }
 
 /** Safely read a tile from the stage grid, treating out-of-bounds as empty. */
@@ -104,7 +97,7 @@ export function moveHorizontalWithTiles(
   return { x: resolvedX, vx: 0, hitWall: true };
 }
 
-/** Move a rectangle vertically and report grounding or ceiling tile impacts. */
+/** Move a rectangle vertically and report grounding against solid tiles. */
 export function moveVerticalWithTiles(
   grid: readonly (readonly TileKind[])[],
   rect: Rect,
@@ -112,26 +105,18 @@ export function moveVerticalWithTiles(
 ): VerticalMoveResult {
   const nextY = rect.y + vy;
   const hit = findOverlappingSolidTile(grid, { ...rect, y: nextY });
-  if (!hit) return { y: nextY, vy, grounded: false, hitCeilingTile: null };
+  if (!hit) return { y: nextY, vy, grounded: false };
   if (vy >= 0) {
     return {
       y: hit.row * tileSize - rect.height,
       vy: 0,
       grounded: true,
-      hitCeilingTile: null,
     };
   }
-  // Pick the tile closest to the entity's center when bumping two adjacent ceiling blocks.
-  const centerCol = Math.floor((rect.x + rect.width / 2) / tileSize);
-  const centerKind = tileAt(grid, centerCol, hit.row);
-  const ceilingTile = isSolidTile(centerKind)
-    ? { col: centerCol, row: hit.row, kind: centerKind }
-    : hit;
   return {
     y: (hit.row + 1) * tileSize,
     vy: 0,
     grounded: false,
-    hitCeilingTile: ceilingTile,
   };
 }
 

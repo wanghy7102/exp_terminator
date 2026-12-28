@@ -3,7 +3,7 @@ import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   Events,
   GameScreen,
-  PlayerSize,
+  PowerUpKind,
   StageData,
   WeaponType,
 } from "../events/types";
@@ -17,7 +17,7 @@ export class RunState {
   private lives: number = runRules.initialLives;
   private score = 0;
   private kills = 0;
-  private playerSize: PlayerSize = "big";
+  private shielded = true;
   private weapon: WeaponType = "pistol";
   private stageClearTimer = 0;
 
@@ -33,8 +33,11 @@ export class RunState {
         this.kills += 1;
       }),
       loop.on("powerup:collected", ({ kind }) => this.scorePickup(kind)),
-      loop.on("player:sizeChanged", ({ size }) => {
-        this.playerSize = size;
+      loop.on("player:shieldBonus", ({ score }) => {
+        this.score += score;
+      }),
+      loop.on("player:shieldChanged", ({ shielded }) => {
+        this.shielded = shielded;
       }),
       loop.on("player:weaponChanged", ({ weapon }) => {
         this.weapon = weapon;
@@ -84,14 +87,9 @@ export class RunState {
     }
   }
 
-  /** Award bonus points for weapon pickups or mushrooms taken at full strength. */
-  private scorePickup(kind: string): void {
-    if (kind === "mushroom") {
-      if (this.playerSize === "big") {
-        this.score += runRules.mushroomBonusScore;
-      }
-      return;
-    }
+  /** Award bonus points for weapon pickups; shield overflow scores via player:shieldBonus. */
+  private scorePickup(kind: PowerUpKind): void {
+    if (kind === "shield") return;
     this.score += runRules.weaponPickupScore;
   }
 
@@ -168,7 +166,7 @@ export class RunState {
         lives: this.lives,
         score: this.score,
         kills: this.kills,
-        playerSize: this.playerSize,
+        shielded: this.shielded,
         weapon: this.weapon,
       },
     });

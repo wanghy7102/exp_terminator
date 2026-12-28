@@ -1,6 +1,6 @@
 # Audio
 
-Revised for v0.3 — Pending owner approval
+Approved (v0.3)
 
 - Procedural Web Audio synthesizer (`src/audio/SoundSynth.ts`) unlocked on first user gesture.
 - Distinct cues:
@@ -14,4 +14,4 @@ Revised for v0.3 — Pending owner approval
 
 - [x] Mute toggle persists via `Preferences` and cleanly disconnects on teardown.
 - [ ] New v0.3 cues (`shieldPickup`, `shieldBreak`, `stomp`, `droneFire`, `widgetClick`, throttled `liftMove`) synthesized with no clipping or repetition spam while platforms sit idle.
-- [ ] Retired cues (`crate`, `grow`, `shrink`) removed from cue mappings and event handlers.
+- [x] Retired cues (`crate`, `grow`, `shrink`) removed from cue mappings and event handlers.

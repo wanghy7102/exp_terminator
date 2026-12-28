@@ -19,12 +19,10 @@ export type {
 } from "./snapshots";
 
 export type Facing = 1 | -1;
-export type PlayerSize = "big" | "small";
 export type WeaponType = "pistol" | "shotgun" | "rocket" | "laser";
-export type PowerUpKind = "mushroom" | "shotgun" | "rocket" | "laser";
+export type PowerUpKind = "shield" | "shotgun" | "rocket" | "laser";
 export type EnemyKind = "trooper" | "gunner" | "heavy";
-export type TileKind =
-  "empty" | "ground" | "brick" | "crate" | "usedCrate" | "steel" | "goal";
+export type TileKind = "empty" | "ground" | "steel" | "goal";
 export type GameScreen =
   "title" | "playing" | "paused" | "stageClear" | "victory" | "gameover";
 export type ProjectileOwner = "player" | "enemy";
@@ -33,9 +31,8 @@ export type FxKind =
   "spark" | "muzzle" | "explosion" | "debris" | "text" | "smoke";
 export type SoundCue =
   | "jump"
-  | "crate"
-  | "grow"
-  | "shrink"
+  | "shieldPickup"
+  | "shieldBreak"
   | "powerup"
   | "pistol"
   | "shotgun"
@@ -83,7 +80,6 @@ export interface StageData {
   readonly cols: number;
   readonly rows: number;
   readonly grid: TileKind[][];
-  readonly cratePayloads: Map<string, PowerUpKind>;
   readonly playerStart: { readonly x: number; readonly feetY: number };
   readonly goalRect: Rect;
   readonly enemies: readonly EnemySpawn[];
@@ -97,7 +93,7 @@ export interface StageLoadedPayload {
 
 export interface PlayerHitbox {
   readonly rect: Rect;
-  readonly size: PlayerSize;
+  readonly shielded: boolean;
   readonly invulnerable: boolean;
   readonly dead: boolean;
 }
@@ -113,7 +109,6 @@ export interface PowerUpHitbox {
   readonly id: number;
   readonly kind: PowerUpKind;
   readonly rect: Rect;
-  readonly emerging: boolean;
 }
 
 export interface ProjectileHitbox {
@@ -146,23 +141,12 @@ export type Events = {
   "game:restart": { type: "game:restart" };
   "game:stageLoaded": { type: "game:stageLoaded" } & StageLoadedPayload;
   "game:screenChanged": { type: "game:screenChanged"; screen: GameScreen };
-  "stage:tileChanged": {
-    type: "stage:tileChanged";
-    col: number;
-    row: number;
-    tile: TileKind;
-  };
   "player:command": { type: "player:command"; command: PlayerCommand };
-  "player:crateBump": {
-    type: "player:crateBump";
-    col: number;
-    row: number;
-    playerSize: PlayerSize;
-  };
   "player:damaged": { type: "player:damaged"; sourceX: number };
   "player:fell": { type: "player:fell" };
   "player:reachedGoal": { type: "player:reachedGoal" };
-  "player:sizeChanged": { type: "player:sizeChanged"; size: PlayerSize };
+  "player:shieldChanged": { type: "player:shieldChanged"; shielded: boolean };
+  "player:shieldBonus": { type: "player:shieldBonus"; score: number };
   "player:weaponChanged": { type: "player:weaponChanged"; weapon: WeaponType };
   "player:died": { type: "player:died" };
   "player:respawn": { type: "player:respawn"; x: number; feetY: number };
@@ -171,7 +155,6 @@ export type Events = {
     kind: PowerUpKind;
     x: number;
     y: number;
-    fromCrate: boolean;
   };
   "powerup:collected": {
     type: "powerup:collected";

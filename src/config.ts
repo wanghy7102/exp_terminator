@@ -18,18 +18,12 @@ export const physics = {
   knockbackVy: -5.5,
   knockbackVx: 3.2,
   knockbackTicks: 4,
-  mushroomSpeed: 1.6,
-  powerUpEmergeTicks: 14,
-  powerUpRiseSpeed: 2.2,
   cameraLeadPx: 260,
   enemyActiveMarginLeft: 160,
   enemyActiveMarginRight: 240,
 } as const;
 
-export const playerSizes = {
-  big: { width: 24, height: 46 },
-  small: { width: 20, height: 28 },
-} as const;
+export const playerSize = { width: 24, height: 46 } as const;
 
 export const enemyConfigs = {
   trooper: { width: 26, height: 44, hp: 2, speed: 1.15, score: 200 },
@@ -43,7 +37,7 @@ export const runRules = {
   initialLives: 3,
   stageClearDelayTicks: 120,
   totalStages: 3,
-  mushroomBonusScore: 500,
+  shieldBonusScore: 500,
   weaponPickupScore: 150,
   stageClearBonusScore: 1000,
 } as const;
