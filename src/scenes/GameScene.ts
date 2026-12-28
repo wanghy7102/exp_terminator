@@ -18,8 +18,10 @@ const keyBindings = new Map<string, ControlAction>([
   ["KeyA", "left"],
   ["ArrowRight", "right"],
   ["KeyD", "right"],
-  ["ArrowUp", "jump"],
-  ["KeyW", "jump"],
+  ["ArrowUp", "up"],
+  ["KeyW", "up"],
+  ["ArrowDown", "down"],
+  ["KeyS", "down"],
   ["Space", "jump"],
   ["KeyF", "fire"],
   ["KeyJ", "fire"],
@@ -127,10 +129,18 @@ function bindInputSample(
     const left = input.consume("left") || input.active("left");
     const right = input.consume("right") || input.active("right");
     const moveX = left === right ? 0 : right ? 1 : -1;
+    const upPressed = input.consume("up");
+    const upHeld = input.active("up");
+    const up = upPressed || upHeld;
+    const down = input.consume("down") || input.active("down");
+    const moveY = up === down ? 0 : down ? 1 : -1;
     loop.emit({
       type: "player:command",
       command: {
         moveX,
+        moveY,
+        upPressed,
+        upHeld,
         jumpPressed: input.consume("jump"),
         jumpHeld: input.active("jump"),
         firePressed: input.consume("fire"),
@@ -256,6 +266,7 @@ function attachProbe(
       canvas.setAttribute("data-player-x", String(Math.round(player.x)));
       canvas.setAttribute("data-player-y", String(Math.round(player.y)));
       canvas.setAttribute("data-shielded", String(player.shielded));
+      canvas.setAttribute("data-climbing", String(player.climbing));
       canvas.setAttribute("data-weapon", player.weapon);
     }),
     loop.on("snapshot:projectiles", ({ projectiles }) => {

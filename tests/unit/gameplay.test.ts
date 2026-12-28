@@ -12,6 +12,7 @@ import {
 import type { SoundCue, TileKind } from "../../src/events/types";
 import { buildStage, getStageCount } from "../../src/utils/stages";
 import {
+  findLadderTopRow,
   findOverlappingSolidTile,
   isDroneSpanSupported,
 } from "../../src/utils/tilePhysics";
@@ -23,11 +24,17 @@ describe("exp-terminator stage blueprints", () => {
   it("excludes legacy brick and crate tiles and places floating shield and weapon icons", () => {
     for (let i = 0; i < getStageCount(); i++) {
       const stage = buildStage(i);
+      let hasLadder = false;
       for (const row of stage.grid) {
+        expect(row.length).toBe(stage.cols);
         for (const tile of row) {
-          expect(["empty", "ground", "steel", "goal"]).toContain(tile);
+          expect(["empty", "ground", "steel", "ladder", "goal"]).toContain(
+            tile,
+          );
+          if (tile === "ladder") hasLadder = true;
         }
       }
+      expect(hasLadder, `Stage ${i} should include ladders`).toBe(true);
       expect(stage.powerUps.some((p) => p.kind === "shield")).toBe(true);
       expect(stage.powerUps.some((p) => p.kind !== "shield")).toBe(true);
       for (const spawn of stage.enemies) {
@@ -52,6 +59,153 @@ describe("exp-terminator stage blueprints", () => {
         ).toBe(true);
       }
     }
+  });
+});
+
+describe("Climbable ladders & vertical controls", () => {
+  function loadLadderStage(h: ReturnType<typeof createHarness>) {
+    const cols = 12;
+    const rows = 15;
+    const grid: TileKind[][] = Array.from({ length: rows }, () =>
+      Array<TileKind>(cols).fill("empty"),
+    );
+    for (let col = 0; col < cols; col++) {
+      grid[13]![col] = "ground";
+      grid[14]![col] = "ground";
+    }
+    grid[10]![5] = "ladder";
+    grid[11]![5] = "ladder";
+    grid[12]![5] = "ladder";
+    grid[10]![6] = "steel";
+    grid[10]![7] = "steel";
+    h.loop.emit({
+      type: "game:stageLoaded",
+      preserveLoadout: false,
+      stage: {
+        index: 0,
+        name: "LADDER TEST",
+        cols,
+        rows,
+        grid,
+        playerStart: { x: tileSize * 2, feetY: tileSize * 13 },
+        goalRect: { x: tileSize * 10, y: tileSize * 11, width: 32, height: 64 },
+        enemies: [],
+        powerUps: [],
+      },
+    });
+    h.step(1);
+  }
+
+  it("uses W/Up to jump off ladders, climb on ladders, fire horizontally, land on top lip, and descend on Down", () => {
+    const h = createHarness();
+    try {
+      loadLadderStage(h);
+      const groundY = h.player.y;
+      // Off a ladder -> upPressed jumps normally.
+      h.step(1, { ...idle, moveY: -1, upPressed: true, upHeld: true });
+      expect(h.player.y).toBeLessThan(groundY);
+      expect(h.player.climbing).toBe(false);
+      h.step(40);
+
+      // Walk onto ladder column 5 and grab upward.
+      const ladderX = tileSize * 5 + (tileSize - playerSize.width) / 2;
+      while (h.player.x + playerSize.width / 2 < tileSize * 5.5 - 2) {
+        h.step(1, { ...idle, moveX: 1 });
+      }
+      h.step(1, { ...idle, moveY: -1, upPressed: true, upHeld: true });
+      expect(h.player.climbing).toBe(true);
+      expect(h.player.x).toBe(ladderX);
+
+      // Fire horizontally while clinging without detaching.
+      h.step(1, { ...idle, firePressed: true, fireHeld: true });
+      expect(h.player.climbing).toBe(true);
+      expect(h.projectiles.some((p) => p.owner === "player")).toBe(true);
+
+      // Climb to the top of the ladder -> snaps feet cleanly onto row 10 lip.
+      h.step(45, { ...idle, moveY: -1, upHeld: true });
+      expect(h.player.climbing).toBe(false);
+      expect(h.player.grounded).toBe(true);
+      expect(h.player.y + h.player.height).toBe(tileSize * 10);
+
+      // Press Down while standing on the one-way top lip -> descends back into the shaft.
+      h.step(2, { ...idle, moveY: 1 });
+      expect(h.player.climbing).toBe(true);
+      expect(h.player.y + h.player.height).toBeGreaterThan(tileSize * 10);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("detaches cleanly on Space jump-off, walking off column, or taking damage", () => {
+    const h = createHarness();
+    try {
+      loadLadderStage(h);
+      while (h.player.x + playerSize.width / 2 < tileSize * 5.5 - 2) {
+        h.step(1, { ...idle, moveX: 1 });
+      }
+      h.step(4, { ...idle, moveY: -1, upHeld: true });
+      expect(h.player.climbing).toBe(true);
+
+      // Space always jumps off a ladder even while holding Up (re-grab cooldown prevents instant snap-back).
+      const climbY = h.player.y;
+      h.step(1, {
+        ...idle,
+        moveY: -1,
+        upHeld: true,
+        jumpPressed: true,
+        jumpHeld: true,
+      });
+      h.step(1, { ...idle, moveY: -1, upHeld: true, jumpHeld: true });
+      expect(h.player.climbing).toBe(false);
+      expect(h.player.y).toBeLessThan(climbY);
+
+      // Walk horizontally off the ladder column -> detaches cleanly.
+      h.step(45);
+      h.step(5, { ...idle, moveY: -1, upHeld: true });
+      expect(h.player.climbing).toBe(true);
+      h.step(12, { ...idle, moveX: -1 });
+      expect(h.player.climbing).toBe(false);
+
+      // Re-attach and take damage -> detaches into knockback.
+      h.step(12, { ...idle, moveX: 1 });
+      h.step(5, { ...idle, moveY: -1, upHeld: true });
+      expect(h.player.climbing).toBe(true);
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(1);
+      expect(h.player.climbing).toBe(false);
+      expect(h.player.shielded).toBe(false);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("lands cleanly on a one-way top lip and steps down at normal single-tick speed", () => {
+    const h = createHarness();
+    try {
+      loadLadderStage(h);
+      while (h.player.x + playerSize.width / 2 < tileSize * 5.5 - 2) {
+        h.step(1, { ...idle, moveX: 1 });
+      }
+      // Climb to top lip.
+      h.step(45, { ...idle, moveY: -1, upHeld: true });
+      expect(h.player.grounded).toBe(true);
+      expect(h.player.y + h.player.height).toBe(tileSize * 10);
+
+      // First Down tick descends exactly one ladderClimbDownSpeed step (no double step).
+      const topY = h.player.y;
+      h.step(1, { ...idle, moveY: 1 });
+      expect(h.player.climbing).toBe(true);
+      expect(h.player.y).toBeCloseTo(topY + physics.ladderClimbDownSpeed, 2);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("returns null safely from findLadderTopRow when scanning past empty rows", () => {
+    const grid: TileKind[][] = Array.from({ length: 6 }, () =>
+      Array<TileKind>(4).fill("empty"),
+    );
+    expect(findLadderTopRow(grid, 1, 3)).toBeNull();
   });
 });
 

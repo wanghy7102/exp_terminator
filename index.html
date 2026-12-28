@@ -94,16 +94,19 @@
     </main>
     <footer aria-label="Keyboard controls">
       <span><kbd>← →</kbd> Move</span>
+      <span><kbd>W/S ↑/↓</kbd> Climb</span>
       <span><kbd>Space</kbd> Jump</span>
       <span><kbd>F</kbd> Hold to fire</span>
       <span><kbd>Esc</kbd> Pause</span>
     </footer>
     <nav id="touch-pad" aria-label="Game controls" inert>
-      <button id="pad-left" aria-label="Move left">◀</button>
-      <button id="pad-right" aria-label="Move right">▶</button>
-      <button id="pad-pause" aria-label="Pause">Ⅱ</button>
-      <button id="pad-jump">Jump</button>
-      <button id="pad-fire">Fire</button>
+      <button id="pad-left" type="button" aria-label="Move left">◀</button>
+      <button id="pad-right" type="button" aria-label="Move right">▶</button>
+      <button id="pad-up" type="button" aria-label="Climb up or jump">▲</button>
+      <button id="pad-down" type="button" aria-label="Climb down">▼</button>
+      <button id="pad-pause" type="button" aria-label="Pause">Ⅱ</button>
+      <button id="pad-jump" type="button">Jump</button>
+      <button id="pad-fire" type="button">Fire</button>
     </nav>
     <script type="module" src="/src/main.ts"></script>
   </body>

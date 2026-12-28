@@ -1,5 +1,6 @@
 import { tileSize, viewport } from "../config";
 import type { StageSnapshot } from "../events/types";
+import { isLadderTopTile } from "../utils/tilePhysics";
 import { frameSize, sectorArt } from "./artwork";
 import type { FrameCanvas } from "./FrameCanvas";
 
@@ -28,9 +29,18 @@ export function drawTiles(g: FrameCanvas, stage: StageSnapshot): void {
     for (let col = startCol; col <= endCol; col++) {
       const tile = stage.grid[row]?.[col];
       if (!tile || tile === "empty" || tile === "goal") continue;
+      const x = Math.round(col * tileSize - stage.cameraX);
+      if (tile === "ladder") {
+        drawLadderTile(
+          g,
+          x,
+          row * tileSize,
+          isLadderTopTile(stage.grid, col, row),
+        );
+        continue;
+      }
       const frame =
         tile === "ground" ? deckFrame(stage, row, col) : tileFrames[tile];
-      const x = Math.round(col * tileSize - stage.cameraX);
       g.stamp(["tiles", frame], x - inset, row * tileSize - inset);
     }
   }
@@ -40,4 +50,32 @@ export function drawTiles(g: FrameCanvas, stage: StageSnapshot): void {
     Math.round(stage.goalRect.x - stage.cameraX) - 12,
     stage.goalRect.y - 22,
   );
+}
+
+/** Draw an opaque industrial ladder segment with side rails, rungs, and a top lip bar. */
+function drawLadderTile(
+  g: FrameCanvas,
+  x: number,
+  y: number,
+  isTop: boolean,
+): void {
+  const outline = 0x090c1b;
+  const rail = 0x94a3b8;
+  const rung = 0xe2e8f0;
+  const shadow = 0x475569;
+  g.fillStyle(outline)
+    .fillRect(x + 4, y, 6, tileSize)
+    .fillRect(x + tileSize - 10, y, 6, tileSize);
+  g.fillStyle(rail)
+    .fillRect(x + 5, y, 4, tileSize)
+    .fillRect(x + tileSize - 9, y, 4, tileSize);
+  for (const offsetY of [6, 16, 26]) {
+    g.fillStyle(outline).fillRect(x + 8, y + offsetY - 1, tileSize - 16, 5);
+    g.fillStyle(shadow).fillRect(x + 9, y + offsetY + 2, tileSize - 18, 1);
+    g.fillStyle(rung).fillRect(x + 9, y + offsetY, tileSize - 18, 2);
+  }
+  if (isTop) {
+    g.fillStyle(outline).fillRect(x + 2, y, tileSize - 4, 4);
+    g.fillStyle(0xcbd5e1).fillRect(x + 3, y + 1, tileSize - 6, 2);
+  }
 }
