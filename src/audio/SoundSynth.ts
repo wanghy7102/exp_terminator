@@ -58,6 +58,8 @@ export class SoundSynth {
       jump: ["square", 240, 480, 0.09],
       stomp: ["triangle", 190, 420, 0.1],
       droneFire: ["sawtooth", 760, 260, 0.11],
+      widgetClick: ["square", 660, 880, 0.07],
+      liftMove: ["triangle", 130, 155, 0.08],
       shieldPickup: ["triangle", 420, 860, 0.2],
       shieldBreak: ["sawtooth", 480, 150, 0.22],
       powerup: ["square", 440, 880, 0.18],

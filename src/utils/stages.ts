@@ -1,10 +1,12 @@
 import { tileSize } from "../config";
 import type {
   EnemySpawn,
+  LiftPlatformSpawn,
   PowerUpSpawn,
   Rect,
   StageData,
   TileKind,
+  WidgetButtonSpawn,
 } from "../events/types";
 
 interface StageBlueprint {
@@ -12,6 +14,8 @@ interface StageBlueprint {
   readonly rows: readonly string[];
   readonly enemies: readonly EnemySpawn[];
   readonly powerUps: readonly PowerUpSpawn[];
+  readonly lifts: readonly LiftPlatformSpawn[];
+  readonly buttons: readonly WidgetButtonSpawn[];
 }
 
 const charToTile: Record<string, TileKind> = {
@@ -64,6 +68,32 @@ const stageBlueprints: readonly StageBlueprint[] = [
       { kind: "laser", col: 52, row: 10 },
       { kind: "shield", col: 77, row: 10 },
     ],
+    lifts: [
+      {
+        id: "s1-lift-1",
+        col: 22,
+        widthCols: 2,
+        startRow: 11,
+        minRow: 8,
+        maxRow: 12,
+      },
+    ],
+    buttons: [
+      {
+        id: "s1-btn-up",
+        platformId: "s1-lift-1",
+        action: "lift-up",
+        col: 20,
+        row: 8,
+      },
+      {
+        id: "s1-btn-down",
+        platformId: "s1-lift-1",
+        action: "lift-down",
+        col: 20,
+        row: 9,
+      },
+    ],
   },
   {
     name: "SECTOR 2 · CYBERDYNE FOUNDRY",
@@ -104,6 +134,32 @@ const stageBlueprints: readonly StageBlueprint[] = [
       { kind: "shield", col: 49, row: 10 },
       { kind: "laser", col: 68, row: 10 },
       { kind: "rocket", col: 86, row: 10 },
+    ],
+    lifts: [
+      {
+        id: "s2-lift-1",
+        col: 44,
+        widthCols: 2,
+        startRow: 11,
+        minRow: 7,
+        maxRow: 12,
+      },
+    ],
+    buttons: [
+      {
+        id: "s2-btn-up",
+        platformId: "s2-lift-1",
+        action: "lift-up",
+        col: 42,
+        row: 9,
+      },
+      {
+        id: "s2-btn-down",
+        platformId: "s2-lift-1",
+        action: "lift-down",
+        col: 42,
+        row: 10,
+      },
     ],
   },
   {
@@ -147,6 +203,32 @@ const stageBlueprints: readonly StageBlueprint[] = [
       { kind: "laser", col: 53, row: 6 },
       { kind: "shield", col: 62, row: 10 },
       { kind: "rocket", col: 78, row: 10 },
+    ],
+    lifts: [
+      {
+        id: "s3-lift-1",
+        col: 66,
+        widthCols: 2,
+        startRow: 11,
+        minRow: 7,
+        maxRow: 12,
+      },
+    ],
+    buttons: [
+      {
+        id: "s3-btn-up",
+        platformId: "s3-lift-1",
+        action: "lift-up",
+        col: 64,
+        row: 9,
+      },
+      {
+        id: "s3-btn-down",
+        platformId: "s3-lift-1",
+        action: "lift-down",
+        col: 64,
+        row: 10,
+      },
     ],
   },
 ];
@@ -202,5 +284,7 @@ export function buildStage(index: number): StageData {
     goalRect: findGoalRect(grid),
     enemies: blueprint.enemies,
     powerUps: blueprint.powerUps,
+    lifts: blueprint.lifts,
+    buttons: blueprint.buttons,
   };
 }

@@ -1,5 +1,9 @@
 import { tileSize, viewport } from "../config";
-import type { StageSnapshot } from "../events/types";
+import type {
+  LiftPlatformSnapshot,
+  StageSnapshot,
+  WidgetButtonSnapshot,
+} from "../events/types";
 import { isLadderTopTile } from "../utils/tilePhysics";
 import { frameSize, sectorArt } from "./artwork";
 import type { FrameCanvas } from "./FrameCanvas";
@@ -44,12 +48,78 @@ export function drawTiles(g: FrameCanvas, stage: StageSnapshot): void {
       g.stamp(["tiles", frame], x - inset, row * tileSize - inset);
     }
   }
+  drawLiftsAndButtons(g, stage);
   // The gate frame extends 12 px to either side and 22 px above the trigger.
   g.drawImage(
     sectorArt(stage.index).gate,
     Math.round(stage.goalRect.x - stage.cameraX) - 12,
     stage.goalRect.y - 22,
   );
+}
+
+/** Render opaque lift guide rails, moving steel platforms, and clickable button widgets. */
+function drawLiftsAndButtons(g: FrameCanvas, stage: StageSnapshot): void {
+  for (const lift of stage.lifts) drawLiftPlatform(g, lift, stage.cameraX);
+  for (const btn of stage.buttons) drawWidgetButton(g, btn, stage.cameraX);
+}
+
+/** Draw an opaque moving steel platform with vertical guide rails and motion indicators. */
+function drawLiftPlatform(
+  g: FrameCanvas,
+  lift: LiftPlatformSnapshot,
+  cameraX: number,
+): void {
+  const x = Math.round(lift.x - cameraX);
+  if (x + lift.width < 0 || x > viewport.width) return;
+  const railX = Math.round(x + lift.width / 2 - 2);
+  g.fillStyle(0x090c1b).fillRect(
+    railX - 1,
+    lift.minY,
+    6,
+    lift.maxY - lift.minY + lift.height,
+  );
+  g.fillStyle(0x334155).fillRect(
+    railX,
+    lift.minY,
+    4,
+    lift.maxY - lift.minY + lift.height,
+  );
+  const y = Math.round(lift.y);
+  g.fillStyle(0x090c1b).fillRect(x, y, lift.width, lift.height);
+  g.fillStyle(0x64748b).fillRect(x + 2, y + 2, lift.width - 4, lift.height - 4);
+  g.fillStyle(0x94a3b8).fillRect(x + 2, y + 2, lift.width - 4, 3);
+  const light = lift.moving ? 0x38bdf8 : 0xfbbf24;
+  g.fillStyle(light)
+    .fillRect(x + 6, y + 7, 6, 4)
+    .fillRect(x + lift.width - 12, y + 7, 6, 4);
+}
+
+/** Draw a clickable 32×32 console button with an unmistakable Up or Down arrow glyph. */
+function drawWidgetButton(
+  g: FrameCanvas,
+  btn: WidgetButtonSnapshot,
+  cameraX: number,
+): void {
+  const x = Math.round(btn.x - cameraX);
+  if (x + btn.width < 0 || x > viewport.width) return;
+  const y = Math.round(btn.y);
+  const active = btn.activeTicks > 0;
+  const accent = active ? 0x38bdf8 : 0xfbbf24;
+  g.fillStyle(0x090c1b).fillRect(x, y, btn.width, btn.height);
+  g.fillStyle(accent).fillRect(x + 2, y + 2, btn.width - 4, btn.height - 4);
+  g.fillStyle(active ? 0x0c4a6e : 0x1e293b).fillRect(
+    x + 4,
+    y + 4,
+    btn.width - 8,
+    btn.height - 8,
+  );
+  const cx = x + Math.floor(btn.width / 2);
+  const isUp = btn.action === "lift-up";
+  g.fillStyle(active ? 0xe0f2fe : 0xfef08a);
+  for (let i = 0; i < 6; i++) {
+    const rowY = isUp ? y + 10 + i * 2 : y + 20 - i * 2;
+    g.fillRect(cx - i - 1, rowY, (i + 1) * 2, 2);
+  }
 }
 
 /** Draw an opaque industrial ladder segment with side rails, rungs, and a top lip bar. */

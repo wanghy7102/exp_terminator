@@ -9,7 +9,31 @@ import type {
   Rect,
   TileKind,
   WeaponType,
+  WidgetButtonAction,
 } from "./types";
+
+export interface LiftPlatformSnapshot {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly dy: number;
+  readonly moving: boolean;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+export interface WidgetButtonSnapshot {
+  readonly id: string;
+  readonly platformId: string;
+  readonly action: WidgetButtonAction;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly activeTicks: number;
+}
 
 export interface StageSnapshot {
   readonly name: string;
@@ -20,6 +44,8 @@ export interface StageSnapshot {
   readonly cameraX: number;
   readonly goalRect: Rect;
   readonly width: number;
+  readonly lifts: readonly LiftPlatformSnapshot[];
+  readonly buttons: readonly WidgetButtonSnapshot[];
 }
 
 export interface PlayerSnapshot {

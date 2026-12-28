@@ -1,5 +1,10 @@
-import { tileSize } from "../config";
-import type { Facing, Rect, TileKind } from "../events/types";
+import { tileSize, viewport, widgetConfig } from "../config";
+import type {
+  Facing,
+  Rect,
+  TileKind,
+  WidgetButtonSnapshot,
+} from "../events/types";
 
 export interface TileCoord {
   readonly col: number;
@@ -227,6 +232,47 @@ export function hasGroundBelow(
     if (isSolidTile(tileAt(grid, col, row))) return true;
   }
   return false;
+}
+
+/** Return the visible widget button hit by logical canvas coordinates (nearest center on overlap). */
+export function findClickedWidgetButton(
+  buttons: readonly WidgetButtonSnapshot[],
+  cameraX: number,
+  logicalX: number,
+  logicalY: number,
+  coarsePointer: boolean,
+): string | null {
+  const worldX = logicalX + cameraX;
+  const worldY = logicalY;
+  let bestId: string | null = null;
+  let bestDistSq = Infinity;
+  for (const btn of buttons) {
+    if (btn.x + btn.width <= cameraX || btn.x >= cameraX + viewport.width) {
+      continue;
+    }
+    const padX = coarsePointer
+      ? Math.max(0, (widgetConfig.coarseTouchHitSize - btn.width) / 2)
+      : 0;
+    const padY = coarsePointer
+      ? Math.max(0, (widgetConfig.coarseTouchHitSize - btn.height) / 2)
+      : 0;
+    if (
+      worldX < btn.x - padX ||
+      worldX >= btn.x + btn.width + padX ||
+      worldY < btn.y - padY ||
+      worldY >= btn.y + btn.height + padY
+    ) {
+      continue;
+    }
+    const dx = worldX - (btn.x + btn.width / 2);
+    const dy = worldY - (btn.y + btn.height / 2);
+    const distSq = dx * dx + dy * dy;
+    if (distSq < bestDistSq) {
+      bestDistSq = distSq;
+      bestId = btn.id;
+    }
+  }
+  return bestId;
 }
 
 /** Check whether every column beneath a hovering Drone span contains solid ground. */

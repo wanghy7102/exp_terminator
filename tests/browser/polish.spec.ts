@@ -72,6 +72,55 @@ test.describe("touch pad", () => {
     await expect(canvas).toHaveAttribute("data-screen", "playing");
     expect(await canvas.getAttribute("data-player-x")).toBe(x);
   });
+
+  test("holds movement on touch pad while tapping a canvas widget button simultaneously", async ({
+    page,
+  }) => {
+    await page.goto("http://127.0.0.1:4174/");
+    await page.locator("#btn-start").tap();
+    const canvas = page.locator("canvas");
+    await expect(canvas).toHaveAttribute("data-screen", "playing");
+    const startX = Number(await canvas.getAttribute("data-player-x"));
+    const startLiftY = Number(await canvas.getAttribute("data-lift-y"));
+    const padBox = await page.locator("#pad-right").boundingBox();
+    const canvasBox = await canvas.boundingBox();
+    if (!padBox || !canvasBox) throw Error("Missing bounds");
+    const client = await page.context().newCDPSession(page);
+    const movePt = {
+      x: padBox.x + padBox.width / 2,
+      y: padBox.y + padBox.height / 2,
+      id: 1,
+    };
+    const widgetPt = {
+      x: canvasBox.x + (656 / 800) * canvasBox.width,
+      y: canvasBox.y + (272 / 480) * canvasBox.height,
+      id: 2,
+    };
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [movePt],
+    });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [movePt, widgetPt],
+    });
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [widgetPt],
+    });
+    await expect
+      .poll(() => canvas.evaluate((c) => Number(c.getAttribute("data-lift-y"))))
+      .toBeLessThan(startLiftY);
+    await expect
+      .poll(() =>
+        canvas.evaluate((c) => Number(c.getAttribute("data-player-x"))),
+      )
+      .toBeGreaterThan(startX + 20);
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchCancel",
+      touchPoints: [],
+    });
+  });
 });
 test.describe("hybrid input", () => {
   test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });

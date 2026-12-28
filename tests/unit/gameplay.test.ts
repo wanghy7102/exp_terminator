@@ -12,6 +12,7 @@ import {
 import type { SoundCue, TileKind } from "../../src/events/types";
 import { buildStage, getStageCount } from "../../src/utils/stages";
 import {
+  findClickedWidgetButton,
   findLadderTopRow,
   findOverlappingSolidTile,
   isDroneSpanSupported,
@@ -35,6 +36,18 @@ describe("exp-terminator stage blueprints", () => {
         }
       }
       expect(hasLadder, `Stage ${i} should include ladders`).toBe(true);
+      expect(stage.lifts?.length ?? 0).toBeGreaterThan(0);
+      for (const lift of stage.lifts ?? []) {
+        const up = stage.buttons?.some(
+          (b) => b.platformId === lift.id && b.action === "lift-up",
+        );
+        const down = stage.buttons?.some(
+          (b) => b.platformId === lift.id && b.action === "lift-down",
+        );
+        expect(up && down, `Stage ${i} lift ${lift.id} paired buttons`).toBe(
+          true,
+        );
+      }
       expect(stage.powerUps.some((p) => p.kind === "shield")).toBe(true);
       expect(stage.powerUps.some((p) => p.kind !== "shield")).toBe(true);
       for (const spawn of stage.enemies) {
@@ -58,6 +71,274 @@ describe("exp-terminator stage blueprints", () => {
           `Stage ${i} drone support at (${spawn.col}, ${spawn.row})`,
         ).toBe(true);
       }
+    }
+  });
+});
+
+describe("Direct-click interactive widgets & moving lift platforms", () => {
+  function loadLiftStage(
+    h: ReturnType<typeof createHarness>,
+    ceilingCol?: number,
+    ceilingRow?: number,
+  ) {
+    const cols = 16;
+    const rows = 15;
+    const grid: TileKind[][] = Array.from({ length: rows }, () =>
+      Array<TileKind>(cols).fill("empty"),
+    );
+    for (let col = 0; col < cols; col++) {
+      grid[13]![col] = "ground";
+      grid[14]![col] = "ground";
+    }
+    if (ceilingCol !== undefined && ceilingRow !== undefined) {
+      grid[ceilingRow]![ceilingCol] = "steel";
+      grid[ceilingRow]![ceilingCol + 1] = "steel";
+    }
+    h.loop.emit({
+      type: "game:stageLoaded",
+      preserveLoadout: false,
+      stage: {
+        index: 0,
+        name: "LIFT TEST",
+        cols,
+        rows,
+        grid,
+        playerStart: { x: tileSize * 5, feetY: tileSize * 11 },
+        goalRect: { x: tileSize * 14, y: tileSize * 11, width: 32, height: 64 },
+        enemies: [{ kind: "drone", col: 5, row: 5, patrolDir: 1 }],
+        powerUps: [],
+        lifts: [
+          {
+            id: "test-lift",
+            col: 5,
+            widthCols: 2,
+            startRow: 11,
+            minRow: 8,
+            maxRow: 12,
+          },
+        ],
+        buttons: [
+          {
+            id: "btn-up",
+            platformId: "test-lift",
+            action: "lift-up",
+            col: 3,
+            row: 8,
+          },
+          {
+            id: "btn-down",
+            platformId: "test-lift",
+            action: "lift-down",
+            col: 3,
+            row: 9,
+          },
+        ],
+      },
+    });
+    h.step(1);
+  }
+
+  it("raises and lowers lifts via widget:activate, carries Sarah smoothly, and silences liftMove when stopped", () => {
+    const h = createHarness();
+    const cues: SoundCue[] = [];
+    h.loop.on("sound:play", ({ cue }) => cues.push(cue));
+    try {
+      loadLiftStage(h);
+      expect(h.stage.lifts[0]?.y).toBe(tileSize * 11);
+      expect(h.player.grounded).toBe(true);
+
+      h.loop.emit({ type: "widget:activate", buttonId: "btn-up" });
+      for (let t = 0; t < 55; t++) {
+        h.step(1);
+        const lift = h.stage.lifts[0];
+        if (!lift) throw new Error("Missing lift");
+        expect(h.player.y + h.player.height).toBeCloseTo(lift.y, 1);
+      }
+      expect(h.stage.lifts[0]?.y).toBe(tileSize * 8);
+      expect(cues).toContain("widgetClick");
+      expect(cues).toContain("liftMove");
+
+      // Once stopped at minY, no more liftMove cues fire.
+      const countAtStop = cues.filter((c) => c === "liftMove").length;
+      h.step(40);
+      expect(cues.filter((c) => c === "liftMove").length).toBe(countAtStop);
+
+      // Lower back to maxY carrying Sarah downward cleanly.
+      h.loop.emit({ type: "widget:activate", buttonId: "btn-down" });
+      h.step(80);
+      expect(h.stage.lifts[0]?.y).toBe(tileSize * 12);
+      expect(h.player.y + h.player.height).toBeCloseTo(tileSize * 12, 1);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("halts a rising lift safely before crushing Sarah against a solid ceiling", () => {
+    const h = createHarness();
+    try {
+      loadLiftStage(h, 5, 8);
+      h.loop.emit({ type: "widget:activate", buttonId: "btn-up" });
+      h.step(80);
+      expect(h.player.shielded).toBe(true);
+      expect(h.player.y).toBeGreaterThanOrEqual(tileSize * 9);
+      expect(h.stage.lifts[0]?.moving).toBe(false);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("ignores widget:activate while paused and rejects off-screen buttons in hit-testing", () => {
+    const h = createHarness();
+    try {
+      loadLiftStage(h);
+      const startY = h.stage.lifts[0]?.y;
+      h.loop.emit({ type: "game:pause" });
+      h.loop.emit({ type: "widget:activate", buttonId: "btn-up" });
+      h.step(10);
+      expect(h.stage.lifts[0]?.y).toBe(startY);
+
+      const btns = h.stage.buttons;
+      const btn = btns[0]!;
+      expect(
+        findClickedWidgetButton(btns, 0, btn.x + 10, btn.y + 10, false),
+      ).toBe("btn-up");
+      // Coarse pointer expands hit slop to 44×44 (+6 px each side around 32×32).
+      expect(
+        findClickedWidgetButton(btns, 0, btn.x - 4, btn.y + 10, false),
+      ).toBeNull();
+      expect(
+        findClickedWidgetButton(btns, 0, btn.x - 4, btn.y + 10, true),
+      ).toBe("btn-up");
+      // Coarse pointer resolves adjacent buttons by nearest center (btn-down wins on its own face).
+      const btnDown = btns[1]!;
+      expect(
+        findClickedWidgetButton(btns, 0, btnDown.x + 16, btnDown.y + 2, true),
+      ).toBe("btn-down");
+      // Button outside camera viewport is ignored.
+      expect(
+        findClickedWidgetButton(btns, 400, btn.x + 10, btn.y + 10, true),
+      ).toBeNull();
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("halts a descending lift safely above Sarah standing on solid ground", () => {
+    const h = createHarness();
+    try {
+      const cols = 16;
+      const rows = 15;
+      const grid: TileKind[][] = Array.from({ length: rows }, () =>
+        Array<TileKind>(cols).fill("empty"),
+      );
+      for (let col = 0; col < cols; col++) {
+        grid[13]![col] = "ground";
+        grid[14]![col] = "ground";
+      }
+      h.loop.emit({
+        type: "game:stageLoaded",
+        preserveLoadout: false,
+        stage: {
+          index: 0,
+          name: "LIFT CRUSH DOWN",
+          cols,
+          rows,
+          grid,
+          playerStart: { x: tileSize * 5, feetY: tileSize * 13 },
+          goalRect: {
+            x: tileSize * 14,
+            y: tileSize * 11,
+            width: 32,
+            height: 64,
+          },
+          enemies: [],
+          powerUps: [],
+          lifts: [
+            {
+              id: "down-lift",
+              col: 5,
+              widthCols: 2,
+              startRow: 9,
+              minRow: 8,
+              maxRow: 12,
+            },
+          ],
+          buttons: [
+            {
+              id: "btn-down",
+              platformId: "down-lift",
+              action: "lift-down",
+              col: 3,
+              row: 9,
+            },
+          ],
+        },
+      });
+      h.step(1);
+      h.loop.emit({ type: "widget:activate", buttonId: "btn-down" });
+      h.step(80);
+      expect(h.player.shielded).toBe(true);
+      expect(h.stage.lifts[0]?.moving).toBe(false);
+      expect(
+        (h.stage.lifts[0]?.y ?? 0) + (h.stage.lifts[0]?.height ?? 0),
+      ).toBeLessThanOrEqual(h.player.y + 2);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("stops downward Drone bolts on a solid lift platform", () => {
+    const h = createHarness();
+    let sawEnemyBolt = false;
+    h.loop.on("projectile:spawn", ({ owner, weapon }) => {
+      if (owner === "enemy" && weapon === "droneBolt") sawEnemyBolt = true;
+    });
+    try {
+      const cols = 16;
+      const rows = 15;
+      const grid: TileKind[][] = Array.from({ length: rows }, () =>
+        Array<TileKind>(cols).fill("empty"),
+      );
+      for (let col = 0; col < cols; col++) {
+        grid[13]![col] = "ground";
+        grid[14]![col] = "ground";
+      }
+      h.loop.emit({
+        type: "game:stageLoaded",
+        preserveLoadout: false,
+        stage: {
+          index: 0,
+          name: "LIFT COVER",
+          cols,
+          rows,
+          grid,
+          playerStart: { x: tileSize * 5, feetY: tileSize * 13 },
+          goalRect: {
+            x: tileSize * 14,
+            y: tileSize * 11,
+            width: 32,
+            height: 64,
+          },
+          enemies: [{ kind: "drone", col: 5, row: 6, patrolDir: 1 }],
+          powerUps: [],
+          lifts: [
+            {
+              id: "cover-lift",
+              col: 4,
+              widthCols: 4,
+              startRow: 10,
+              minRow: 9,
+              maxRow: 11,
+            },
+          ],
+          buttons: [],
+        },
+      });
+      h.step(droneBoltConfig.initialFireDelayTicks + 45);
+      expect(sawEnemyBolt).toBe(true);
+      expect(h.player.shielded).toBe(true);
+    } finally {
+      h.dispose();
     }
   });
 });

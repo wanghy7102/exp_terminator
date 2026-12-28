@@ -124,6 +124,36 @@ test("the pause menu preserves mute across a fresh game load", async ({
   }
 });
 
+test("clickable lift widget responds to hover/click while playing and ignores paused clicks", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:4174/");
+  await page.locator("#btn-start").click();
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+  const startLiftY = Number(await canvas.getAttribute("data-lift-y"));
+  const box = await canvas.boundingBox();
+  if (!box) throw Error("Missing canvas bounds");
+  // Sector 1 lift-up button sits at col 20, row 8 (logical center 656, 272).
+  const btnX = box.x + (656 / 800) * box.width;
+  const btnY = box.y + (272 / 480) * box.height;
+  await page.mouse.move(btnX, btnY);
+  await expect(canvas).toHaveCSS("cursor", "pointer");
+  await page.mouse.click(btnX, btnY);
+  await expect
+    .poll(async () => Number(await canvas.getAttribute("data-lift-y")))
+    .toBeLessThan(startLiftY);
+
+  // Clicking the lift-down button while paused must not move the lift.
+  await page.keyboard.press("Escape");
+  await expect(canvas).toHaveAttribute("data-screen", "paused");
+  const pausedLiftY = Number(await canvas.getAttribute("data-lift-y"));
+  const downY = box.y + (304 / 480) * box.height;
+  await page.mouse.click(btnX, downY);
+  await page.waitForTimeout(150);
+  expect(Number(await canvas.getAttribute("data-lift-y"))).toBe(pausedLiftY);
+});
+
 test("missing player art blocks play until a successful retry", async ({
   page,
 }) => {

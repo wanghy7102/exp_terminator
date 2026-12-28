@@ -21,4 +21,4 @@ Approved (v0.3)
 
 - [x] Screen transitions clear input once and move focus to the active panel (`tests/browser/probe.spec.ts`, v0.2.0 baseline).
 - [ ] `title` legend, HUD Shield badge, and control guide updated for v0.3 (no Mushroom or `?` crate copy remaining).
-- [ ] `playing` overlay verified to pass canvas widget clicks/taps through while `paused`, `stageClear`, `victory`, and `gameover` overlays block canvas widget activation.
+- [x] `playing` overlay verified to pass canvas widget clicks/taps through while `paused`, `stageClear`, `victory`, and `gameover` overlays block canvas widget activation.
