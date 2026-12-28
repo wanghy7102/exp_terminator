@@ -119,3 +119,21 @@ test("the pause menu preserves mute across a fresh game load", async ({
     }
   }
 });
+
+test("missing player art blocks play until a successful retry", async ({
+  page,
+}) => {
+  const playerImage = "**/assets/shared/player.png";
+  await page.route(playerImage, (route) => route.abort());
+  await page.goto("http://127.0.0.1:4174/");
+  const retry = page.getByRole("button", { name: "Retry loading" });
+  await expect(retry).toBeFocused();
+  await expect(page.locator("#panel-playing")).toBeHidden();
+  await page.unroute(playerImage);
+  await retry.click();
+  await page.getByRole("button", { name: "Start Mission" }).click();
+  await expect(page.locator("canvas")).toHaveAttribute(
+    "data-screen",
+    "playing",
+  );
+});

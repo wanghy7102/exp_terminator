@@ -180,7 +180,7 @@ export class StageEntity {
       type: "snapshot:stage",
       stage: {
         name: this.stage.name,
-        theme: this.stage.theme,
+        index: this.stage.index,
         cols: this.stage.cols,
         rows: this.stage.rows,
         grid: this.grid,
