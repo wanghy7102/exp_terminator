@@ -151,27 +151,31 @@ export class PlayerEntity {
     this.vx = moved.vx;
   }
 
-  /** Handle coyote time, jump buffering, gravity, landing, and ceiling block bumps. */
-  private updateVertical(loop: EventLoop<Events>): void {
-    this.coyoteLeft = this.grounded
-      ? physics.coyoteTicks
-      : Math.max(0, this.coyoteLeft - 1);
+  /** Consume jump input and apply a single release cut before gravity. */
+  private applyJumpInput(loop: EventLoop<Events>): void {
+    // The departure tick starts grounded. Count only later airborne input samples.
+    if (this.grounded) this.coyoteLeft = physics.coyoteTicks;
     this.jumpBufferLeft = this.command.jumpPressed
       ? physics.jumpBufferTicks
       : Math.max(0, this.jumpBufferLeft - 1);
-    if (this.jumpBufferLeft > 0 && this.coyoteLeft > 0) {
+    if (this.jumpBufferLeft > 0 && (this.grounded || this.coyoteLeft > 0)) {
       this.vy = physics.playerJumpVelocity;
       this.jumpCutAvailable = true;
       this.grounded = false;
       this.coyoteLeft = 0;
       this.jumpBufferLeft = 0;
       loop.emit({ type: "sound:play", cue: "jump" });
-    }
+    } else if (!this.grounded && this.coyoteLeft > 0) this.coyoteLeft--;
     // Trim ascent once on release. Repeated damping made taps barely leave the floor.
     if (this.jumpCutAvailable && !this.command.jumpHeld && this.vy < 0) {
       this.vy *= physics.jumpCutMultiplier;
       this.jumpCutAvailable = false;
     }
+  }
+
+  /** Resolve gravity, landing and ceiling impacts after jump input. */
+  private updateVertical(loop: EventLoop<Events>): void {
+    this.applyJumpInput(loop);
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity);
     const moved = moveVerticalWithTiles(this.grid, this.rect(), this.vy);
     this.y = moved.y;

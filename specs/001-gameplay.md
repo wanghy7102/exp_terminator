@@ -17,7 +17,7 @@ Approved
 ## Traversal and supplies
 
 - Start grounded at every sector entrance, preserving foot alignment across size changes. The first gap separates the starting area and shotgun crate from patrols.
-- Release jump to reduce upward speed once. Taps clear a tile and full jumps clear three. Buffer early presses and allow late jumps just past a ledge.
+- Release jump to reduce upward speed once. Taps clear a tile and full jumps clear three. Buffer early presses and accept late jumps through the last configured coyote tick, counting from the first airborne input sample.
 - Weapon crates dispense underneath so a direct bump equips the weapon immediately. Mushrooms emerge above the crate and roll. Jumping across gaps can collect placed weapons.
 - Holding fire repeats at each weapon's cooldown. Switching weapons clears the previous cooldown. Laser range keeps combat on screen when advancing.
 
