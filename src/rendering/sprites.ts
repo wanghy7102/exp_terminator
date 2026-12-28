@@ -26,11 +26,9 @@ export const firearms = {
 } as const;
 export const machines = {
   trooper: ["machines", 0],
-  gunner: ["machines", 1],
   heavy: ["machines", 2],
 } as const;
 export const machinery = {
-  cannon: ["machines", 3],
   step: ["machines", 4],
   stride: ["machines", 5],
 } as const;

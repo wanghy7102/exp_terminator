@@ -14,19 +14,19 @@ export function drawProjectile(
   const y = Math.round(proj.y);
   drawTracer(g, proj, x, y);
   if (proj.owner === "enemy" || proj.weapon === "laser") {
-    const plasma = proj.owner === "enemy";
-    const inset = plasma ? 1 : 2;
-    g.fillStyle(plasma ? 0xef4444 : 0x06b6d4).fillRect(
+    const bolt = proj.owner === "enemy";
+    const vertical = proj.vx === 0 && proj.vy > 0;
+    g.fillStyle(bolt ? 0xef4444 : 0x06b6d4).fillRect(
       x,
       y,
       proj.width,
       proj.height,
     );
-    g.fillStyle(plasma ? 0xfecaca : 0xecfeff).fillRect(
-      x + 2,
-      y + inset,
-      proj.width - 4,
-      proj.height - 2 * inset,
+    g.fillStyle(bolt ? 0xfecaca : 0xecfeff).fillRect(
+      x + (vertical ? 1 : 2),
+      y + (bolt ? (vertical ? 2 : 1) : 2),
+      proj.width - (vertical ? 2 : 4),
+      proj.height - (bolt ? (vertical ? 4 : 2) : 4),
     );
     return;
   }
@@ -52,13 +52,17 @@ function drawTracer(
       : proj.weapon === "laser"
         ? 0x00faff
         : 0xff9222;
-  const trail = proj.vx > 0 ? x - 10 : x + proj.width;
   g.fillStyle(glow, 0.25).fillRect(
     x - 3,
     y - 3,
     proj.width + 6,
     proj.height + 6,
   );
+  if (proj.vx === 0 && proj.vy > 0) {
+    g.fillStyle(glow, 0.6).fillRect(x + 1, y - 10, proj.width - 2, 10);
+    return;
+  }
+  const trail = proj.vx > 0 ? x - 10 : x + proj.width;
   g.fillStyle(glow, 0.6).fillRect(trail, y + 1, 10, proj.height - 2);
 }
 

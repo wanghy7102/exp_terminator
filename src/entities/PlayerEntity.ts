@@ -56,6 +56,7 @@ export class PlayerEntity {
   private invulnTicks = 0;
   private fireCooldown = 0;
   private runFrame = 0;
+  private prevBottom = 0;
   private dead = false;
 
   /** Subscribe Sarah's simulation phases, commands, power-ups, and hits to the loop. */
@@ -79,6 +80,7 @@ export class PlayerEntity {
       }),
       loop.on("player:respawn", ({ x, feetY }) => this.respawn(loop, x, feetY)),
       loop.on("powerup:collected", ({ kind }) => this.applyPowerUp(loop, kind)),
+      loop.on("player:stompedEnemy", () => this.applyStompBounce(loop)),
       loop.on("player:damaged", ({ sourceX }) =>
         this.takeDamage(loop, sourceX),
       ),
@@ -109,6 +111,7 @@ export class PlayerEntity {
       invulnTicks: 0,
       fireCooldown: 0,
       runFrame: 0,
+      prevBottom: feetY,
       dead: false,
       command: idleCommand,
     });
@@ -129,6 +132,7 @@ export class PlayerEntity {
     if (!this.playing || this.dead) return;
     if (this.invulnTicks > 0) this.invulnTicks -= 1;
     if (this.fireCooldown > 0) this.fireCooldown -= 1;
+    this.prevBottom = this.y + playerSize.height;
     this.updateHorizontal();
     this.updateVertical(loop);
     if (this.y > viewport.height + tileSize) {
@@ -266,6 +270,18 @@ export class PlayerEntity {
     loop.emit({ type: "sound:play", cue: "shieldPickup" });
   }
 
+  /** Bounce upward and grant brief grace after stomping a Terminator or Drone. */
+  private applyStompBounce(loop: EventLoop<Events>): void {
+    this.vy = this.command.jumpHeld
+      ? physics.playerJumpVelocity
+      : physics.stompBounceVy;
+    this.grounded = false;
+    this.jumpCutAvailable = this.command.jumpHeld;
+    this.coyoteLeft = 0;
+    this.invulnTicks = Math.max(this.invulnTicks, physics.stompGraceTicks);
+    loop.emit({ type: "sound:play", cue: "stomp" });
+  }
+
   /** Break Sarah's active Shield with recoil and invulnerability, or lose a life when unshielded. */
   private takeDamage(loop: EventLoop<Events>, sourceX: number): void {
     if (this.invulnTicks > 0 || this.dead || !this.playing) return;
@@ -301,6 +317,8 @@ export class PlayerEntity {
         shielded: this.shielded,
         invulnerable: this.invulnTicks > 0,
         dead: this.dead,
+        vy: this.vy,
+        prevBottom: this.prevBottom,
       },
     });
   }

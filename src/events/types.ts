@@ -21,16 +21,18 @@ export type {
 export type Facing = 1 | -1;
 export type WeaponType = "pistol" | "shotgun" | "rocket" | "laser";
 export type PowerUpKind = "shield" | "shotgun" | "rocket" | "laser";
-export type EnemyKind = "trooper" | "gunner" | "heavy";
+export type EnemyKind = "trooper" | "heavy" | "drone";
 export type TileKind = "empty" | "ground" | "steel" | "goal";
 export type GameScreen =
   "title" | "playing" | "paused" | "stageClear" | "victory" | "gameover";
 export type ProjectileOwner = "player" | "enemy";
-export type ProjectileKind = WeaponType | "plasma";
+export type ProjectileKind = WeaponType | "droneBolt";
 export type FxKind =
   "spark" | "muzzle" | "explosion" | "debris" | "text" | "smoke";
 export type SoundCue =
   | "jump"
+  | "stomp"
+  | "droneFire"
   | "shieldPickup"
   | "shieldBreak"
   | "powerup"
@@ -96,6 +98,8 @@ export interface PlayerHitbox {
   readonly shielded: boolean;
   readonly invulnerable: boolean;
   readonly dead: boolean;
+  readonly vy: number;
+  readonly prevBottom: number;
 }
 
 export interface EnemyHitbox {
@@ -142,6 +146,13 @@ export type Events = {
   "game:stageLoaded": { type: "game:stageLoaded" } & StageLoadedPayload;
   "game:screenChanged": { type: "game:screenChanged"; screen: GameScreen };
   "player:command": { type: "player:command"; command: PlayerCommand };
+  "player:stompedEnemy": {
+    type: "player:stompedEnemy";
+    enemyId: number;
+    damage: number;
+    x: number;
+    y: number;
+  };
   "player:damaged": { type: "player:damaged"; sourceX: number };
   "player:fell": { type: "player:fell" };
   "player:reachedGoal": { type: "player:reachedGoal" };

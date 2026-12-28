@@ -1,3 +1,4 @@
+import { physics } from "../config";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   EnemyHitbox,
@@ -19,6 +20,7 @@ export class CollisionResolver {
   private projectiles: ProjectileHitbox[] = [];
   private goal: Rect | null = null;
   private killedEnemyIds = new Set<number>();
+  private stompedEnemyIds = new Set<number>();
 
   /** Subscribe candidate hitbox collectors and the deterministic resolve phase. */
   connect(loop: EventLoop<Events>) {
@@ -60,13 +62,15 @@ export class CollisionResolver {
     this.projectiles = [];
     this.goal = null;
     this.killedEnemyIds.clear();
+    this.stompedEnemyIds.clear();
   }
 
-  /** Resolve pickups and incoming damage in deterministic order. */
+  /** Resolve pickups, hostile shots, stomps, and body contact in deterministic order. */
   private resolve(loop: EventLoop<Events>): void {
     if (!this.player || this.player.dead) return;
     this.resolvePowerUps(loop, this.player);
-    this.resolveEnemyProjectiles(loop, this.player);
+    if (this.resolveEnemyProjectiles(loop, this.player)) return;
+    this.resolvePlayerStomps(loop, this.player);
     this.resolveEnemyContact(loop, this.player);
   }
 
@@ -144,11 +148,11 @@ export class CollisionResolver {
     }
   }
 
-  /** Damage Sarah on overlapping enemy plasma bolts and remove the spent bolt. */
+  /** Damage Sarah on overlapping Drone bolts and return whether she took a hit. */
   private resolveEnemyProjectiles(
     loop: EventLoop<Events>,
     player: PlayerHitbox,
-  ): void {
+  ): boolean {
     for (const proj of this.projectiles) {
       if (proj.owner !== "enemy") continue;
       if (!rectsOverlap(player.rect, proj.rect)) continue;
@@ -158,17 +162,41 @@ export class CollisionResolver {
           type: "player:damaged",
           sourceX: proj.rect.x + proj.rect.width / 2,
         });
+        return true;
       }
+      return false;
+    }
+    return false;
+  }
+
+  /** Trigger stomp damage and bounce when descending onto a surviving enemy's top zone. */
+  private resolvePlayerStomps(
+    loop: EventLoop<Events>,
+    player: PlayerHitbox,
+  ): void {
+    if (player.vy <= 0) return;
+    for (const enemy of this.enemies) {
+      if (this.killedEnemyIds.has(enemy.id)) continue;
+      if (!rectsOverlap(player.rect, enemy.rect)) continue;
+      if (player.prevBottom > enemy.rect.y + physics.stompTolerancePx) continue;
+      this.stompedEnemyIds.add(enemy.id);
+      loop.emit({
+        type: "player:stompedEnemy",
+        enemyId: enemy.id,
+        damage: physics.stompDamage,
+        x: enemy.rect.x + enemy.rect.width / 2,
+        y: enemy.rect.y,
+      });
       return;
     }
   }
 
-  /** Damage Sarah when touching any surviving Terminator while vulnerable. */
+  /** Damage Sarah when touching any surviving enemy while vulnerable and not stomping. */
   private resolveEnemyContact(
     loop: EventLoop<Events>,
     player: PlayerHitbox,
   ): void {
-    if (player.invulnerable) return;
+    if (player.invulnerable || this.stompedEnemyIds.size > 0) return;
     for (const enemy of this.enemies) {
       if (this.killedEnemyIds.has(enemy.id)) continue;
       if (!rectsOverlap(player.rect, enemy.rect)) continue;

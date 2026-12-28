@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  droneBoltConfig,
+  enemyConfigs,
   physics,
   playerSize,
   runRules,
@@ -7,8 +9,12 @@ import {
   ticksPerSecond,
   weapons,
 } from "../../src/config";
-import type { SoundCue } from "../../src/events/types";
+import type { SoundCue, TileKind } from "../../src/events/types";
 import { buildStage, getStageCount } from "../../src/utils/stages";
+import {
+  findOverlappingSolidTile,
+  isDroneSpanSupported,
+} from "../../src/utils/tilePhysics";
 
 import { campaign } from "../helpers/campaign";
 import { createHarness, idle } from "../helpers/harness";
@@ -24,6 +30,378 @@ describe("exp-terminator stage blueprints", () => {
       }
       expect(stage.powerUps.some((p) => p.kind === "shield")).toBe(true);
       expect(stage.powerUps.some((p) => p.kind !== "shield")).toBe(true);
+      for (const spawn of stage.enemies) {
+        if (spawn.kind !== "drone") continue;
+        const cfg = enemyConfigs.drone;
+        const x = spawn.col * tileSize + (tileSize - cfg.width) / 2;
+        const y =
+          spawn.row * tileSize + Math.round((tileSize - cfg.height) / 2);
+        const bottomRow = Math.floor((y + cfg.height) / tileSize);
+        expect(
+          findOverlappingSolidTile(stage.grid, {
+            x,
+            y,
+            width: cfg.width,
+            height: cfg.height,
+          }),
+          `Stage ${i} drone at (${spawn.col}, ${spawn.row})`,
+        ).toBeNull();
+        expect(
+          isDroneSpanSupported(stage.grid, x, cfg.width, bottomRow),
+          `Stage ${i} drone support at (${spawn.col}, ${spawn.row})`,
+        ).toBe(true);
+      }
+    }
+  });
+});
+
+describe("Stomp combat, melee-only Terminators, and hovering Drones", () => {
+  it("keeps Terminators melee-only with zero enemy projectiles emitted", () => {
+    const h = createHarness();
+    try {
+      const target = h.enemies.find((e) => e.kind === "heavy");
+      if (!target) throw new Error("Expected a heavy Terminator");
+      const stop = h.loop.on("collisions:collect", () => {
+        h.loop.emit({
+          type: "hitbox:player",
+          hitbox: {
+            rect: {
+              x: target.x - 100,
+              y: target.y,
+              width: playerSize.width,
+              height: playerSize.height,
+            },
+            shielded: true,
+            invulnerable: true,
+            dead: false,
+            vy: 0,
+            prevBottom: target.y + playerSize.height,
+          },
+        });
+      });
+      h.step(200);
+      stop();
+      expect(h.projectiles.filter((p) => p.owner === "enemy")).toHaveLength(0);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("kills a trooper in 1 stomp with upward bounce and awards full score", () => {
+    const h = createHarness();
+    const cues: SoundCue[] = [];
+    h.loop.on("sound:play", ({ cue }) => cues.push(cue));
+    try {
+      const target = h.enemies.find((e) => e.kind === "trooper");
+      if (!target) throw new Error("Expected a trooper");
+      const stop = h.loop.on("collisions:collect", () => {
+        h.loop.emit({
+          type: "hitbox:player",
+          hitbox: {
+            rect: {
+              x: target.x,
+              y: target.y - playerSize.height + 6,
+              width: playerSize.width,
+              height: playerSize.height,
+            },
+            shielded: true,
+            invulnerable: false,
+            dead: false,
+            vy: 4,
+            prevBottom: target.y + 2,
+          },
+        });
+      });
+      const yBeforeBounce = h.player.y;
+      h.step(1);
+      stop();
+      expect(h.hud.kills).toBe(1);
+      expect(h.hud.score).toBe(enemyConfigs.trooper.score);
+      expect(h.player.shielded).toBe(true);
+      expect(cues).toContain("stomp");
+      // Next tick with jumpHeld: false must preserve the full stompBounceVy (no jump-cut damping).
+      h.step(1, idle);
+      expect(h.player.y).toBeCloseTo(
+        yBeforeBounce + physics.stompBounceVy + physics.gravity,
+        1,
+      );
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("skips stomp and contact when a Drone bolt hits Sarah on the same tick", () => {
+    const h = createHarness();
+    const cues: SoundCue[] = [];
+    h.loop.on("sound:play", ({ cue }) => cues.push(cue));
+    try {
+      const target = h.enemies.find((e) => e.kind === "trooper");
+      if (!target) throw new Error("Expected a trooper");
+      const stop = h.loop.on("collisions:collect", () => {
+        h.loop.emit({
+          type: "hitbox:player",
+          hitbox: {
+            rect: {
+              x: target.x,
+              y: target.y - playerSize.height + 6,
+              width: playerSize.width,
+              height: playerSize.height,
+            },
+            shielded: true,
+            invulnerable: false,
+            dead: false,
+            vy: 4,
+            prevBottom: target.y + 2,
+          },
+        });
+        h.loop.emit({
+          type: "hitbox:projectiles",
+          hitboxes: [
+            {
+              id: 99,
+              owner: "enemy",
+              weapon: "droneBolt",
+              rect: {
+                x: target.x + 2,
+                y: target.y - playerSize.height + 8,
+                width: droneBoltConfig.width,
+                height: droneBoltConfig.height,
+              },
+              damage: 1,
+              splashRadius: 0,
+              pierce: false,
+              hitEnemyIds: new Set(),
+            },
+          ],
+        });
+      });
+      h.step(1);
+      stop();
+      expect(h.player.shielded).toBe(false);
+      expect(h.hud.kills).toBe(0);
+      expect(cues).not.toContain("stomp");
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("does not fire Drone bolts when Sarah is above or beyond horizontal trigger range", () => {
+    const h = createHarness();
+    try {
+      const cols = 20;
+      const rows = 15;
+      const grid: TileKind[][] = Array.from({ length: rows }, () =>
+        Array<TileKind>(cols).fill("empty"),
+      );
+      for (let col = 0; col < cols; col++) {
+        grid[13]![col] = "ground";
+        grid[14]![col] = "ground";
+      }
+      h.loop.emit({
+        type: "game:stageLoaded",
+        preserveLoadout: false,
+        stage: {
+          index: 0,
+          name: "DRONE RANGE",
+          cols,
+          rows,
+          grid,
+          playerStart: { x: tileSize * 1, feetY: tileSize * 13 },
+          goalRect: {
+            x: tileSize * 18,
+            y: tileSize * 11,
+            width: 32,
+            height: 64,
+          },
+          enemies: [{ kind: "drone", col: 10, row: 6, patrolDir: 1 }],
+          powerUps: [],
+        },
+      });
+      // Sarah is at col 1 (> 220 px away from col 10).
+      h.step(droneBoltConfig.initialFireDelayTicks + 10);
+      expect(h.projectiles.filter((p) => p.owner === "enemy")).toHaveLength(0);
+
+      // Sarah positioned directly above the Drone (never fires upward).
+      const drone = h.enemies[0];
+      if (!drone) throw new Error("Expected drone");
+      const stop = h.loop.on("collisions:collect", () => {
+        h.loop.emit({
+          type: "hitbox:player",
+          hitbox: {
+            rect: {
+              x: drone.x,
+              y: drone.y - 60,
+              width: playerSize.width,
+              height: playerSize.height,
+            },
+            shielded: true,
+            invulnerable: false,
+            dead: false,
+            vy: 0,
+            prevBottom: drone.y - 14,
+          },
+        });
+      });
+      h.step(droneBoltConfig.fireCooldownTicks + 5);
+      stop();
+      expect(h.projectiles.filter((p) => p.owner === "enemy")).toHaveLength(0);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("requires 2 stomps to destroy a heavy Terminator without hurting Sarah", () => {
+    const h = createHarness();
+    try {
+      const target = h.enemies.find((e) => e.kind === "heavy");
+      if (!target) throw new Error("Expected a heavy Terminator");
+      const stompHeavy = () => {
+        const current = h.enemies.find((e) => e.id === target.id);
+        if (!current) throw new Error("Expected heavy to remain alive");
+        const stop = h.loop.on("collisions:collect", () => {
+          h.loop.emit({
+            type: "hitbox:player",
+            hitbox: {
+              rect: {
+                x: current.x,
+                y: current.y - playerSize.height + 6,
+                width: playerSize.width,
+                height: playerSize.height,
+              },
+              shielded: true,
+              invulnerable: false,
+              dead: false,
+              vy: 4,
+              prevBottom: current.y + 2,
+            },
+          });
+        });
+        h.step(1);
+        stop();
+      };
+      stompHeavy();
+      expect(h.enemies.find((e) => e.id === target.id)?.hp).toBe(
+        enemyConfigs.heavy.hp - physics.stompDamage,
+      );
+      expect(h.player.shielded).toBe(true);
+      expect(h.hud.kills).toBe(0);
+
+      stompHeavy();
+      expect(h.enemies.find((e) => e.id === target.id)).toBeUndefined();
+      expect(h.hud.kills).toBe(1);
+      expect(h.hud.score).toBe(enemyConfigs.heavy.score);
+      expect(h.player.shielded).toBe(true);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("treats lateral or rising contact as damage rather than a stomp", () => {
+    const h = createHarness();
+    try {
+      const target = h.enemies[0];
+      if (!target) throw new Error("Expected an enemy");
+      const stop = h.loop.on("collisions:collect", () => {
+        h.loop.emit({
+          type: "hitbox:player",
+          hitbox: {
+            rect: target,
+            shielded: true,
+            invulnerable: false,
+            dead: false,
+            vy: -2,
+            prevBottom: target.y + target.height,
+          },
+        });
+      });
+      h.step(1);
+      stop();
+      expect(h.player.shielded).toBe(false);
+      expect(h.hud.kills).toBe(0);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("hovers Drones strictly over solid ground, fires downward bolts stopped by steel cover, and dies to 1 stomp", () => {
+    const h = createHarness();
+    const cues: SoundCue[] = [];
+    h.loop.on("sound:play", ({ cue }) => cues.push(cue));
+    try {
+      // Build a minimal stage with a 1-tile solid column and a steel cover shelf beneath a Drone.
+      const cols = 12;
+      const rows = 15;
+      const grid: TileKind[][] = Array.from({ length: rows }, () =>
+        Array<TileKind>(cols).fill("empty"),
+      );
+      grid[10]![5] = "steel";
+      grid[13]![5] = "ground";
+      grid[14]![5] = "ground";
+      h.loop.emit({
+        type: "game:stageLoaded",
+        preserveLoadout: false,
+        stage: {
+          index: 0,
+          name: "DRONE TEST",
+          cols,
+          rows,
+          grid,
+          playerStart: { x: tileSize * 5, feetY: tileSize * 13 },
+          goalRect: {
+            x: tileSize * 10,
+            y: tileSize * 11,
+            width: 32,
+            height: 64,
+          },
+          enemies: [{ kind: "drone", col: 5, row: 6, patrolDir: 1 }],
+          powerUps: [],
+        },
+      });
+      h.step(1);
+      expect(h.enemies[0]).toBeDefined();
+
+      // Drone stays strictly inside the single supported column [160, 192] and fires downward.
+      h.step(droneBoltConfig.initialFireDelayTicks + 4);
+      const movedDrone = h.enemies[0];
+      if (!movedDrone) throw new Error("Expected drone alive");
+      expect(movedDrone.x).toBeGreaterThanOrEqual(tileSize * 5);
+      expect(movedDrone.x + movedDrone.width).toBeLessThanOrEqual(tileSize * 6);
+      expect(cues).toContain("droneFire");
+      expect(
+        h.projectiles.some(
+          (p) => p.owner === "enemy" && p.vy > 0 && p.vx === 0,
+        ),
+      ).toBe(true);
+
+      // Steel cover at row 10 stops the downward bolt before it reaches Sarah at row 13.
+      h.step(40);
+      expect(h.player.shielded).toBe(true);
+
+      // Stomp the Drone from above -> 1-hit kill for +300 score.
+      const stop = h.loop.on("collisions:collect", () => {
+        h.loop.emit({
+          type: "hitbox:player",
+          hitbox: {
+            rect: {
+              x: movedDrone.x,
+              y: movedDrone.y - playerSize.height + 6,
+              width: playerSize.width,
+              height: playerSize.height,
+            },
+            shielded: true,
+            invulnerable: false,
+            dead: false,
+            vy: 4,
+            prevBottom: movedDrone.y + 2,
+          },
+        });
+      });
+      h.step(1);
+      stop();
+      expect(h.hud.kills).toBe(1);
+      expect(h.hud.score).toBe(enemyConfigs.drone.score);
+    } finally {
+      h.dispose();
     }
   });
 });
@@ -321,6 +699,8 @@ it("ignores contact with a machine destroyed in the same tick", () => {
           shielded: true,
           dead: false,
           invulnerable: false,
+          vy: 0,
+          prevBottom: target.y + target.height,
         },
       });
     });

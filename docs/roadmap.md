@@ -21,7 +21,7 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
 Approval status: **Approved by owner (PR #34).**
-Progress: **1 / 7 milestones.**
+Progress: **2 / 7 milestones.**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
@@ -29,7 +29,7 @@ Milestones are ordered as dependency-first vertical slices. Release tags, deploy
   - Specs: [000](../specs/000-product-requirements.md), [001](../specs/001-gameplay.md), [003](../specs/003-audio.md), [006](../specs/006-scoring.md)
   - Verification: Unit tests for shield absorb/break/bonus/pit-bypass and removal of Mario systems; existing architecture lint guards green.
   - Key risk: Existing v0.2.0 stage blueprints rely on `?` crates—place direct icon pickups temporarily until M17 redesigns all 3 sectors.
-- [ ] **M14 Stomp combat & hovering Drones.** Retire `gunner`, remove Terminator firing, implement stomp damage/bounce (`1` stomp `trooper`, `2` stomps `heavy`, same-tick kill precedence), and add hovering `drone` enemies strictly over solid ground spans firing downward bolts stopped by solid tiles/platforms.
+- [x] **M14 Stomp combat & hovering Drones.** Retire `gunner`, remove Terminator firing, implement stomp damage/bounce (`1` stomp `trooper`, `2` stomps `heavy`, same-tick kill precedence), and add hovering `drone` enemies strictly over solid ground spans firing downward bolts stopped by solid tiles/platforms. [Review #37](https://github.com/wanghy7102/exp_terminator/issues/37)
   - Specs: [001](../specs/001-gameplay.md), [003](../specs/003-audio.md), [006](../specs/006-scoring.md)
   - Verification: Unit tests for stomp zone/grace, zero Terminator projectiles, Drone ground-only patrol, and downward bolt cover.
   - Key risk: Stomp hitbox tuning can feel unfair if `vy` grace or lateral bounds conflict with melee patrol speed.

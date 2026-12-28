@@ -106,16 +106,19 @@ function drawBoots(
   g.stamp(legs, origin, y + legY, facing, flash);
 }
 
-/** Use the same hip pivot for the standard chassis and the wider armored unit. */
+/** Use the same hip pivot for melee Terminators, or draw hovering Drones separately. */
 export function drawTerminator(
   g: Graphics,
   enemy: EnemySnapshot,
   cameraX: number,
 ): void {
+  if (enemy.kind === "drone") {
+    drawDrone(g, enemy, cameraX);
+    return;
+  }
   const { width, height, facing, kind, hp, maxHp } = enemy;
   const x = Math.round(enemy.x - cameraX);
-  // The cannon extends beyond the collision box. Skip fully offscreen patrols.
-  if (x + width + 14 < 0 || x - 14 > viewport.width) return;
+  if (x + width < 0 || x > viewport.width) return;
   const y = Math.round(enemy.y);
   const flash = enemy.hitFlashTicks > 0;
   const phase = Math.sin(enemy.walkFrame);
@@ -125,13 +128,54 @@ export function drawTerminator(
   g.stamp(legs, hip - direction * 13, y + height - 16, direction, flash);
   const origin = facing === 1 ? x : x + width;
   g.stamp(machines[kind], origin, y, facing, flash);
-  if (kind === "gunner")
-    g.stamp(machinery.cannon, origin + facing * 14, y + 14, facing, flash);
   if (hp >= maxHp) return;
   g.fillStyle(0x090c1b).fillRect(x, y - 7, width, 5);
   g.fillStyle(0xff4759).fillRect(
     x + 1,
     y - 6,
+    Math.round(((width - 2) * hp) / maxHp),
+    3,
+  );
+}
+
+/** Draw an opaque hovering Drone with animated rotors, crimson eye, and downward emitter. */
+function drawDrone(g: Graphics, enemy: EnemySnapshot, cameraX: number): void {
+  const { width, height, hp, maxHp } = enemy;
+  const x = Math.round(enemy.x - cameraX);
+  if (x + width < 0 || x > viewport.width) return;
+  const y = Math.round(enemy.y);
+  const flash = enemy.hitFlashTicks > 0;
+  const outline = 0x090c1b;
+  const body = flash ? 0xffffff : 0x475569;
+  const highlight = flash ? 0xffffff : 0x94a3b8;
+  const rotorWide = Math.sin(enemy.walkFrame) >= 0;
+  const rotorX = rotorWide ? x + 2 : x + 6;
+  const rotorW = rotorWide ? width - 4 : width - 12;
+  // Top hover rotor blade and mast
+  g.fillStyle(outline).fillRect(rotorX - 1, y, rotorW + 2, 3);
+  g.fillStyle(highlight).fillRect(rotorX, y + 1, rotorW, 1);
+  g.fillStyle(outline).fillRect(x + 12, y + 3, 4, 2);
+  // Armored chassis
+  g.fillStyle(outline)
+    .fillRect(x + 2, y + 4, width - 4, 12)
+    .fillRect(x, y + 6, width, 8);
+  g.fillStyle(body).fillRect(x + 2, y + 6, width - 4, 8);
+  g.fillStyle(highlight).fillRect(x + 4, y + 6, width - 10, 2);
+  // Crimson sensor eye and downward emitter barrel
+  g.fillStyle(flash ? 0xffffff : 0xff4759).fillRect(
+    x + (enemy.facing > 0 ? 18 : 6),
+    y + 9,
+    4,
+    3,
+  );
+  g.fillStyle(outline).fillRect(x + 10, y + 16, 8, height - 16);
+  g.fillStyle(flash ? 0xffffff : 0xef4444).fillRect(x + 12, y + 17, 4, 3);
+  g.fillStyle(flash ? 0xffffff : 0xfecaca).fillRect(x + 13, y + 20, 2, 2);
+  if (hp >= maxHp) return;
+  g.fillStyle(outline).fillRect(x, y - 6, width, 5);
+  g.fillStyle(0xff4759).fillRect(
+    x + 1,
+    y - 5,
     Math.round(((width - 2) * hp) / maxHp),
     3,
   );
