@@ -69,3 +69,37 @@ test("focus restoration leaves the mission paused", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(canvas).toHaveAttribute("data-screen", "playing");
 });
+
+test("full health renders two red hearts in the gameplay HUD", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator("#btn-start").click();
+  const canvas = page.locator("canvas");
+  await expect
+    .poll(() =>
+      canvas.evaluate((element) => {
+        if (!(element instanceof HTMLCanvasElement))
+          throw Error("Missing canvas");
+        const ctx = element.getContext("2d");
+        if (!ctx) throw Error("Missing game context");
+        // Sample a horizontal scanline through the body of each heart in logical pixels.
+        return [12, 34].map((x) => {
+          const row = ctx.getImageData(x, 20, 18, 1).data;
+          let count = 0;
+          for (let i = 0; i < row.length; i += 4) {
+            if (
+              row[i] === 255 &&
+              row[i + 1] === 50 &&
+              row[i + 2] === 68 &&
+              row[i + 3] === 255
+            )
+              count++;
+          }
+          return count;
+        });
+      }),
+    )
+    .toEqual([16, 16]);
+});

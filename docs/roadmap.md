@@ -6,7 +6,7 @@ Approved implementation scope covers M0–M6 (complete playable platformer with 
 - [x] M1 Core loop. Fixed 60 Hz event-driven movement, jumping, crate bumping, and default pistol firing. [Review #7](https://github.com/wanghy7102/exp_terminator/issues/7)
 - [x] M2 Systems. Three weapons (Shotgun spread, Rocket Launcher splash, piercing Laser), Terminator variants (Trooper/Gunner/Heavy), shrink/mushroom recovery, and centralized collision resolution. [Review #9](https://github.com/wanghy7102/exp_terminator/issues/9)
 - [x] M3 Usability. Keyboard aliases, buffered jump/fire, pause/resume (blur pauses without auto-resume), mute persistence, and accessible overlay panels. [Review #11](https://github.com/wanghy7102/exp_terminator/issues/11)
-- [x] M4 Visuals. Original pixel-style Phaser Canvas sprites for Sarah Connor, Terminators, `?` crates, Mushrooms, weapon icons, parallax skyline, and HUD bar.
+- [x] M4 Visuals. Original pixel-style Phaser Canvas sprites for Sarah Connor, Terminators, `?` crates, Mushrooms, weapon icons, parallax skyline, and HUD bar. [Review #13](https://github.com/wanghy7102/exp_terminator/issues/13)
 - [x] M5 Audio. Procedural Web Audio cues with user-gesture unlock, mute toggle, blur suspend, and shutdown teardown.
 - [x] M6 Complete game. Three playable sectors leading to Victory, life loss / Game Over, Restart/Retry, and automated unit/integration/browser/archive checks.
 - [ ] M7 Automated play (proposed). Expand seeded `pilot.ts` bots to benchmark completion across all 3 sectors.
