@@ -10,3 +10,7 @@ Run npm run check. Exercise boundary cases, focus and touch as applicable. Compa
 - [x] [M6 #17](https://github.com/wanghy7102/exp_terminator/issues/17) covers campaign outcomes and [extracted ZIP tests](../tests/browser/distribution.spec.ts) at root and prefix.
 
 Use tests/helpers/pilot.ts for seeded fixed-tick attempts and docs/balance-review.md for reporting. Keep browser fixtures behind both the development flag and browser-test mode. Verify production ignores them. Separate simulation state assertions from rendered evidence. Scope canvas tests to a region and full color or shape, avoiding incidental scenery. Use clocks and conditions for transitions. Set measured timeout budgets on individual endurance tests.
+
+## M7 automated play
+
+Run `npm run benchmark` for seeds 1–3 with the five [documented profiles](../docs/balance-review.md). Count time from game start, report active sector seconds separately, and stop after 90 seconds. Require repeatable outcomes, a win after a deliberate fall, expert completion and zero progress from idle input. Keep assisted comparisons separate.
