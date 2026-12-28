@@ -17,6 +17,7 @@ export const physics = {
   invulnerableTicks: 90,
   knockbackVy: -5.5,
   knockbackVx: 3.2,
+  knockbackTicks: 4,
   mushroomSpeed: 1.6,
   powerUpEmergeTicks: 14,
   powerUpRiseSpeed: 2.2,
