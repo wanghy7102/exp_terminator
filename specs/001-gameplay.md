@@ -12,7 +12,8 @@ Approved
 6. `projectiles:step` — Move shots, accelerate rockets, emit smoke trails, resolve wall impacts.
 7. `collisions:collect` — Publish player, enemy, power-up, projectile, and goal hitboxes.
 8. `collisions:shots` — Apply player shots and drain all resulting damage and kill reactions.
-9. `collisions:resolve` — Resolve pickups, hostile projectiles, surviving enemy contact and extraction in that order.
+9. `collisions:resolve` — Resolve pickups, hostile projectiles and surviving enemy contact in that order.
+10. `collisions:extract` — Check the collected gate overlap after damage reactions drain. A fatal hit costs a life and cancels extraction. A surviving player can still clear the sector.
 
 ## Traversal and supplies
 

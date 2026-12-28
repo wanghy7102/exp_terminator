@@ -15,6 +15,8 @@ export function scheduleTicks(loop: EventLoop<Events>) {
       // Drain all enemy:killed reactions before testing body contact.
       { type: "collisions:shots" },
       { type: "collisions:resolve" },
+      // Drain player:damaged and player:died before crediting the gate.
+      { type: "collisions:extract" },
     ),
   );
 }

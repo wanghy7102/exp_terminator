@@ -6,7 +6,7 @@ Start at [GameScene](../src/scenes/GameScene.ts). The scene wires the headless s
 
 1. [GameSession](../src/game/GameSession.ts) clamps elapsed time to 100 ms and emits `advance` at 60 Hz, followed by `render`.
 2. [TickScheduler](../src/game/TickScheduler.ts) queues ordered phases on each `advance`:
-   `input:sample` -> `stage:step` -> `player:step` -> `enemies:step` -> `powerups:step` -> `projectiles:step` -> `collisions:collect` -> `collisions:shots` -> `collisions:resolve`.
+   `input:sample` -> `stage:step` -> `player:step` -> `enemies:step` -> `powerups:step` -> `projectiles:step` -> `collisions:collect` -> `collisions:shots` -> `collisions:resolve` -> `collisions:extract`.
 3. [EventLoop](../src/events/EventLoop.ts) drains synchronous FIFO reactions completely before popping the next phase event.
 
 ## Domain Modules (Phaser-free, browser-free)

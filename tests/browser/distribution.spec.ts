@@ -38,6 +38,16 @@ for (const base of ["/", "/games/exp-terminator/"]) {
         expect(new URL(url).pathname).toBe(base);
         await page.goto(url);
         await expect(page.locator("main canvas")).toBeInViewport({ ratio: 1 });
+        // Exercise the packaged build without the development probe.
+        await page.locator("#btn-start").click();
+        await expect(page.locator("#panel-playing")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await page.locator("#btn-restart").click();
+        await expect(page.locator("#panel-playing")).toBeVisible();
+        await expect(page.locator("canvas")).not.toHaveAttribute(
+          "data-screen",
+          /.+/,
+        );
         await page.setViewportSize({ width: 390, height: 844 });
         await page.reload();
         await expect(page.locator("main canvas")).toBeInViewport({ ratio: 1 });

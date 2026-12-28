@@ -148,6 +148,7 @@ export type Events = {
   "collisions:collect": { type: "collisions:collect" };
   "collisions:shots": { type: "collisions:shots" };
   "collisions:resolve": { type: "collisions:resolve" };
+  "collisions:extract": { type: "collisions:extract" };
   "game:start": { type: "game:start" };
   "game:pause": { type: "game:pause" };
   "game:resume": { type: "game:resume" };
