@@ -7,85 +7,10 @@ import {
   ticksPerSecond,
   weapons,
 } from "../../src/config";
-import type {
-  EnemySnapshot,
-  HudSnapshot,
-  PlayerCommand,
-  PlayerSnapshot,
-  PowerUpSnapshot,
-  ProjectileSnapshot,
-  StageSnapshot,
-} from "../../src/events/types";
-import { createGameWorld } from "../../src/game/createGameWorld";
 import { buildStage, getStageCount } from "../../src/utils/stages";
 
-import { play } from "../helpers/pilot";
-
-const idle: PlayerCommand = {
-  moveX: 0,
-  jumpPressed: false,
-  jumpHeld: false,
-  firePressed: false,
-  fireHeld: false,
-};
-
-/** Helper harness capturing latest simulation snapshots across ticks. */
-function createHarness() {
-  const world = createGameWorld();
-  const { loop } = world;
-  let stage: StageSnapshot | undefined;
-  let player: PlayerSnapshot | undefined;
-  let enemies: EnemySnapshot[] = [];
-  let powerUps: PowerUpSnapshot[] = [];
-  let projectiles: ProjectileSnapshot[] = [];
-  let hud: HudSnapshot | undefined;
-
-  loop.on("snapshot:stage", (e) => (stage = e.stage));
-  loop.on("snapshot:player", (e) => (player = e.player));
-  loop.on("snapshot:enemies", (e) => (enemies = e.enemies));
-  loop.on("snapshot:powerups", (e) => (powerUps = e.powerUps));
-  loop.on("snapshot:projectiles", (e) => (projectiles = e.projectiles));
-  loop.on("snapshot:hud", (e) => (hud = e.hud));
-
-  const step = (ticks = 1, command: PlayerCommand = idle) => {
-    for (let i = 0; i < ticks; i++) {
-      loop.emit({ type: "player:command", command });
-      loop.emit({ type: "advance" });
-    }
-    loop.emitPhases({ type: "render" });
-  };
-
-  loop.emit({ type: "game:start" });
-  step(2);
-
-  return {
-    loop,
-    step,
-    dispose: world.dispose,
-    get stage() {
-      if (!stage) throw new Error("Missing stage snapshot");
-      return stage;
-    },
-    get player() {
-      if (!player) throw new Error("Missing player snapshot");
-      return player;
-    },
-    get enemies() {
-      return enemies;
-    },
-    get powerUps() {
-      return powerUps;
-    },
-    get projectiles() {
-      return projectiles;
-    },
-    get hud() {
-      if (!hud) throw new Error("Missing hud snapshot");
-      return hud;
-    },
-  };
-}
-
+import { createHarness, idle } from "../helpers/harness";
+import { campaign } from "../helpers/campaign";
 describe("exp-terminator stage blueprints", () => {
   it("maps every crate payload coordinate to an actual crate tile", () => {
     for (let i = 0; i < getStageCount(); i++) {
@@ -348,57 +273,10 @@ it("ignores contact with a machine destroyed in the same tick", () => {
   }
 });
 
-/** Adapt the headless game to the input-only pilot. No stage or loadout overrides. */
-function createCampaign() {
-  const h = createHarness();
-  return {
-    snapshot: () => ({ player: h.player, stage: h.stage }),
-    step: (commands: readonly PlayerCommand[]) => h.step(1, commands[0]),
-    outcome: () => {
-      if (h.hud.screen === "victory") return "victory" as const;
-      if (h.hud.screen === "gameover") return "loss" as const;
-    },
-    metrics: () => ({
-      kills: h.hud.kills,
-      lives: h.hud.lives,
-      stage: h.hud.stageIndex,
-    }),
-    dispose: h.dispose,
-  };
-}
-
 it.each([1, 2, 3])(
   "clears all three sectors with only movement, jumps and fire (seed %i)",
   (seed) => {
-    const result = play(
-      {
-        seed,
-        profile: "expert",
-        mode: "normal",
-        modifications: [],
-        tickRate: ticksPerSecond,
-        maxTicks: 90 * ticksPerSecond,
-      },
-      createCampaign,
-      ({ player, stage }, _tick, _profile, random) => {
-        // Probe about one tile ahead of the leading foot, varying takeoff by a few pixels.
-        const lookAheadPx = tileSize * (0.9 + random() * 0.2);
-        const col = Math.floor(
-          (player.x + player.width + lookAheadPx) / tileSize,
-        );
-        const jumpPressed =
-          player.grounded && stage.grid[stage.rows - 1]?.[col] === "empty";
-        return [
-          {
-            ...idle,
-            moveX: 1,
-            fireHeld: true,
-            jumpPressed,
-            jumpHeld: jumpPressed || !player.grounded,
-          },
-        ];
-      },
-    );
+    const result = campaign("expert", seed);
     expect(result.outcome).toBe("victory");
     expect(result.metrics.stage).toBe(getStageCount() - 1);
     expect(result.metrics.kills).toBeGreaterThan(0);
