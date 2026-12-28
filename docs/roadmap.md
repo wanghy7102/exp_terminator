@@ -1,6 +1,8 @@
 # Roadmap · `exp-terminator`
 
-M0–M12 are approved for implementation in order. Release tags, deployment and store publication remain subject to owner approval.
+## v0.2.0 · Completed Foundation (Approved)
+
+M0–M12 are completed and approved. Release tags, deployment, and store publication remain subject to owner approval.
 
 - [x] M0 Foundation. Scaffold TypeScript/Phaser workspace, Node 24 toolchain, ESLint architecture guards, and Playwright setup. [Review #5](https://github.com/wanghy7102/exp_terminator/issues/5)
 - [x] M1 Core loop. Fixed 60 Hz event-driven movement, jumping, crate bumping, and default pistol firing. [Review #7](https://github.com/wanghy7102/exp_terminator/issues/7)
@@ -15,3 +17,39 @@ M0–M12 are approved for implementation in order. Release tags, deployment and 
 - [x] M10 Live play. Playtest on additional browsers and mobile viewports. [Review #27](https://github.com/wanghy7102/exp_terminator/issues/27)
 - [x] M11 Distribution. Finalize release candidate checklist and versioned archive. [Review #29](https://github.com/wanghy7102/exp_terminator/issues/29)
 - [x] M12 Store. Capture listing screenshots (`listing:demo`) and review before any authorized publication. [Review #31](https://github.com/wanghy7102/exp_terminator/issues/31)
+
+## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
+
+Approval status: **Proposed — pending owner approval before implementation.**
+Progress: **0 / 7 milestones.**
+
+Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
+
+- [ ] **M13 Core cleanup, Shield & icon pickups.** Remove `?` crates, Mushrooms, breakable brick shattering, and `big`/`small` shrinking. Keep single-size Sarah, add 1-hit Energy Shield + 3 lives, floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`), HUD Shield badge, and audio/score updates.
+  - Specs: [000](../specs/000-product-requirements.md), [001](../specs/001-gameplay.md), [003](../specs/003-audio.md), [006](../specs/006-scoring.md)
+  - Verification: Unit tests for shield absorb/break/bonus/pit-bypass and removal of Mario systems; existing architecture lint guards green.
+  - Key risk: Existing v0.2.0 stage blueprints rely on `?` crates—place direct icon pickups temporarily until M17 redesigns all 3 sectors.
+- [ ] **M14 Stomp combat & hovering Drones.** Retire `gunner`, remove Terminator firing, implement stomp damage/bounce (`1` stomp `trooper`, `2` stomps `heavy`, same-tick kill precedence), and add hovering `drone` enemies strictly over solid ground spans firing downward bolts stopped by solid tiles/platforms.
+  - Specs: [001](../specs/001-gameplay.md), [003](../specs/003-audio.md), [006](../specs/006-scoring.md)
+  - Verification: Unit tests for stomp zone/grace, zero Terminator projectiles, Drone ground-only patrol, and downward bolt cover.
+  - Key risk: Stomp hitbox tuning can feel unfair if `vy` grace or lateral bounds conflict with melee patrol speed.
+- [ ] **M15 Climbable ladders & vertical/touch controls.** Add non-solid ladder tiles with one-way top lips, context-sensitive `W`/`↑` climb vs. jump, `S`/`↓` descent, `Space` jump-off, horizontal firing from ladders, damage detach, and touch pad `Up`/`Down` buttons.
+  - Specs: [001](../specs/001-gameplay.md), [004](../specs/004-input-controls.md)
+  - Verification: Unit tests for climb/descent/top-lip/fire/detach and browser input tests for keyboard aliases + mobile touch `Up`/`Down`.
+  - Key risk: Overlapping ladder grab and jump on `W`/`↑` near ledges must feel predictable on both keyboard and touch.
+- [ ] **M16 Direct-click interactive widgets & lift platforms.** Add `widget:activate` input queueing via `Viewport` hit-testing, paired `lift-up`/`lift-down` buttons, moving platform vertical carry, anti-crush ceiling/floor halting, pointer cursor hover, expanded coarse-pointer hit slop, and overlay pointer gating.
+  - Specs: [001](../specs/001-gameplay.md), [004](../specs/004-input-controls.md), [005](../specs/005-ui-navigation.md)
+  - Verification: Unit tests for carry/stops/anti-crush/gating; browser tests for mouse click, touch tap, simultaneous hold + widget tap, and paused-overlay blocking.
+  - Key risk: Multi-touch coordinate mapping under `FIT` scaling and preventing platform/player jitter on direction reversals.
+- [ ] **M17 Original v0.3 sprite art & 3 redesigned vertical sectors.** Author original PNG sprites (ladder poses, Drone, icon pickups, Shield visual, lift platform, Up/Down buttons), update HUD/title/control guide, update `docs/art-direction.md` provenance, and redesign all 3 multi-level vertical sector blueprints with ladders, Drones, and lift widgets.
+  - Specs: [002](../specs/002-visual-design.md), [005](../specs/005-ui-navigation.md), [art-direction.md](art-direction.md)
+  - Verification: Asset sheet integrity & archive parity checks (`distribution.spec.ts`), soft-lock review ensuring every sector is traversable and readable at actual scale.
+  - Key risk: Vertical level density on `800×480` can clutter silhouettes against parallax backgrounds without strict contrast review.
+- [ ] **M18 Normal-play verification, balance benchmarks & presentation review.** Update `tests/helpers/pilot.ts` for ladders and deterministic widget activations, re-run `npm run benchmark` (seeds 1–3) and `npm run playtest` (Chromium/Firefox/WebKit), conduct live presentation/audio/reduced-motion review at gameplay scale, and refresh `tests/visual/` baselines.
+  - Specs: [001](../specs/001-gameplay.md), [008](../specs/008-testing.md)
+  - Verification: Full `npm run check`, repeatable unassisted campaign completion, idle-input zero progress, deliberate-fall recovery, and documented presentation/audio findings.
+  - Key risk: Drone fire cadence and lift travel timing may require tuning to keep normal play brisk without cheap hits.
+- [ ] **M19 Release candidate archive & store refresh (owner-gated).** Version bump, release candidate archive, updated listing screenshots (`listing:demo`), and owner review before any tag or external publication.
+  - Specs: [008](../specs/008-testing.md), [009](../specs/009-ci-cd.md)
+  - Verification: Extracted ZIP checks at root and subpath plus owner sign-off.
+  - Key risk: External publication remains blocked until explicit owner authorization.
