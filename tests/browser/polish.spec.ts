@@ -9,6 +9,7 @@ test("opening art remains stable with reduced motion", async ({ page }) => {
   for (const [name, x, y, width, height] of [
     ["player", 50, 368, 60, 48],
     ["pickup", 324, 324, 24, 24],
+    ["widget", 640, 256, 32, 32],
   ] as const) {
     const png = await canvas.evaluate(
       (source, region) => {
@@ -93,8 +94,9 @@ test.describe("touch pad", () => {
       y: padBox.y + padBox.height / 2,
       id: 1,
     };
+    const cameraX = Number(await canvas.getAttribute("data-camera-x"));
     const widgetPt = {
-      x: canvasBox.x + (656 / 800) * canvasBox.width,
+      x: canvasBox.x + ((656 - cameraX) / 800) * canvasBox.width,
       y: canvasBox.y + (272 / 480) * canvasBox.height,
       id: 2,
     };

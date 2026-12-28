@@ -154,6 +154,60 @@ test("clickable lift widget responds to hover/click while playing and ignores pa
   expect(await firstLiftY()).toBe(pausedLiftY);
 });
 
+test("climbs a ladder with W/Up, fires horizontally while clinging, and jumps off with Space", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("http://127.0.0.1:4174/");
+  await page.locator("#btn-start").click();
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+
+  const runUntilX = async (targetX: number) => {
+    for (let i = 0; i < 450; i++) {
+      const x = Number(await canvas.getAttribute("data-player-x"));
+      if (x >= targetX) return x;
+      await page.clock.runFor(16);
+    }
+    throw Error(`Did not reach x=${targetX}`);
+  };
+
+  // Run right, firing to clear opening troopers, and jump cleanly across the cols 17..18 pit.
+  await page.keyboard.down("KeyD");
+  await page.keyboard.down("KeyF");
+  await runUntilX(490);
+  await page.keyboard.down("Space");
+  await runUntilX(650);
+  await page.keyboard.up("Space");
+
+  // Approach Sector 1's first ladder at col 35 (logical x 1120..1152).
+  await runUntilX(1124);
+  await page.keyboard.up("KeyD");
+  await page.keyboard.up("KeyF");
+
+  // Wait for pre-climb bullets and pistol cooldown to expire so the climbing-fire check tests a fresh shot.
+  for (let i = 0; i < 60; i++) {
+    if ((await canvas.getAttribute("data-shots")) === "0" && i >= 14) break;
+    await page.clock.runFor(16);
+  }
+  await expect(canvas).toHaveAttribute("data-shots", "0");
+
+  // Climb onto the ladder with W, fire horizontally while clinging, then detach with Space.
+  await page.keyboard.down("KeyW");
+  await page.clock.runFor(80);
+  await expect(canvas).toHaveAttribute("data-climbing", "true");
+  await page.keyboard.down("KeyF");
+  await page.clock.runFor(64);
+  await expect(canvas).toHaveAttribute("data-shots", /^[1-9]/);
+  await expect(canvas).toHaveAttribute("data-climbing", "true");
+  await page.keyboard.up("KeyF");
+  await page.keyboard.down("Space");
+  await page.clock.runFor(64);
+  await expect(canvas).toHaveAttribute("data-climbing", "false");
+  await page.keyboard.up("Space");
+  await page.keyboard.up("KeyW");
+});
+
 test("missing player art blocks play until a successful retry", async ({
   page,
 }) => {

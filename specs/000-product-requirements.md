@@ -40,5 +40,5 @@ The following v0.2.0 behaviors are intentionally retired once v0.3 is approved:
 - [x] Single-size Sarah, 1-hit Shield, 3 lives, and floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`) implemented with no crates, Mushrooms, shrinking, or breakable bricks remaining (see [Gameplay](001-gameplay.md), [Scoring](006-scoring.md)).
 - [x] Melee-only Terminators (`trooper`, `heavy`), stomp damage/bounce, and hovering downward-firing Drones implemented and unit-tested.
 - [x] Climbable ladders (including horizontal firing from ladders) and direct-click `lift-up`/`lift-down` platform widgets implemented across all 3 redesigned vertical sectors (see [Input & Controls](004-input-controls.md), [UI & Navigation](005-ui-navigation.md)).
-- [ ] Updated v0.3 artwork, HUD, reduced-motion behavior, and audio cues verified (see [Visual Design](002-visual-design.md), [Audio](003-audio.md)).
-- [ ] Unit, integration (`pilot.ts`), cross-browser desktop/mobile, and visual baseline checks pass (see [Testing](008-testing.md)).
+- [x] Updated v0.3 artwork, HUD, reduced-motion behavior, and audio cues verified (see [Visual Design](002-visual-design.md), [Audio](003-audio.md)).
+- [x] Unit, integration (`pilot.ts`), cross-browser desktop/mobile, and visual baseline checks pass (see [Testing](008-testing.md)).

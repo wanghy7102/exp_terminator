@@ -19,6 +19,18 @@ test("desktop input, blur and restart in the live renderer", async ({
   await expect
     .poll(async () => Number(await canvas.getAttribute("data-player-x")))
     .toBeGreaterThan(start + 32);
+  // Click the visible Sector 1 lift-up button (col 20, row 8 -> logical world center 656, 272).
+  const firstLiftY = async () =>
+    Number((await canvas.getAttribute("data-lift-y"))?.split(",")[0]);
+  const startLiftY = await firstLiftY();
+  const cameraX = Number(await canvas.getAttribute("data-camera-x"));
+  const box = await canvas.boundingBox();
+  if (!box) throw Error("Missing canvas bounds");
+  await page.mouse.click(
+    box.x + ((656 - cameraX) / 800) * box.width,
+    box.y + (272 / 480) * box.height,
+  );
+  await expect.poll(firstLiftY).toBeLessThan(startLiftY);
   await page.evaluate(() => window.dispatchEvent(new Event("blur")));
   await expect(page.locator("#btn-resume")).toBeFocused();
   await page.keyboard.up("f");

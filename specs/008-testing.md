@@ -1,6 +1,6 @@
 # Testing
 
-M6 campaign and package checks (v0.2.0 baseline) + v0.3 overhaul verification (Proposed)
+M6 campaign and package checks (v0.2.0 baseline) + v0.3 overhaul verification (Approved)
 
 Run `npm run check`. Exercise boundary cases, focus and touch as applicable. Compare seeded outcomes and visual baselines for refactors. Review differences before updating snapshots. Report unavailable devices.
 
@@ -19,7 +19,7 @@ Run `npm run benchmark` for seeds 1–3 with the five [documented profiles](../d
 
 Run `npm run playtest` across Chromium, Firefox and WebKit. Check desktop movement and fire, blur and restart, touch and pause in both orientations, and production game over and retry. Record browser versions and device limitations in [the playtest report](../docs/playtest.md).
 
-## v0.3 Overhaul Verification (Proposed)
+## v0.3 Overhaul Verification (Approved)
 
 - **Unit layer (`tests/unit/`):**
   - Shield absorb/break/invulnerability, unshielded life loss, Shield-already-active `+500` bonus, pit bypassing Shield, single-size hitbox, and removal of crates/Mushrooms/brick shattering.
