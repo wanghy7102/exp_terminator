@@ -14,4 +14,4 @@ M0–M12 are approved for implementation in order. Release tags, deployment and 
 - [x] M9 Polish. Mobile touch controls, sprite animations, and visual baseline snapshots under reduced motion. [Review #25](https://github.com/wanghy7102/exp_terminator/issues/25)
 - [x] M10 Live play. Playtest on additional browsers and mobile viewports. [Review #27](https://github.com/wanghy7102/exp_terminator/issues/27)
 - [x] M11 Distribution. Finalize release candidate checklist and versioned archive. [Review #29](https://github.com/wanghy7102/exp_terminator/issues/29)
-- [ ] M12 Store (proposed). Capture listing screenshots (`listing:demo`) and review before any authorized publication.
+- [x] M12 Store. Capture listing screenshots (`listing:demo`) and review before any authorized publication. [Review #31](https://github.com/wanghy7102/exp_terminator/issues/31)
