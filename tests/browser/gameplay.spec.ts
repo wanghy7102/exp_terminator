@@ -39,3 +39,21 @@ test("player can start, move, jump, fire, pause, and resume cleanly", async ({
 
   expect(errors).toEqual([]);
 });
+
+test("Enter activates the primary menu action without a mouse", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:4174/");
+  const canvas = page.locator("canvas");
+  await expect(page.locator("#btn-start")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+  await page.keyboard.down("Enter");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#btn-resume")).toBeFocused();
+  await page.keyboard.down("Enter");
+  await page.keyboard.up("Enter");
+  await expect(canvas).toHaveAttribute("data-screen", "paused");
+  await page.keyboard.press("Enter");
+  await expect(canvas).toHaveAttribute("data-screen", "playing");
+});

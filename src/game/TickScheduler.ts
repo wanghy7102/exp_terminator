@@ -12,6 +12,8 @@ export function scheduleTicks(loop: EventLoop<Events>) {
       { type: "powerups:step" },
       { type: "projectiles:step" },
       { type: "collisions:collect" },
+      // Drain all enemy:killed reactions before testing body contact.
+      { type: "collisions:shots" },
       { type: "collisions:resolve" },
     ),
   );

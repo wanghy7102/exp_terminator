@@ -9,10 +9,11 @@ export const physics = {
   gravity: 0.52,
   maxFallSpeed: 11,
   playerRunSpeed: 3.8,
-  playerJumpVelocity: -11.2,
-  jumpCutMultiplier: 0.5,
-  coyoteTicks: 6,
-  jumpBufferTicks: 6,
+  // At full hold the apex clears three tiles while fitting under a five-tile ceiling.
+  playerJumpVelocity: -11.1,
+  jumpCutMultiplier: 0.68,
+  coyoteTicks: 8,
+  jumpBufferTicks: 9,
   invulnerableTicks: 90,
   knockbackVy: -5.5,
   knockbackVx: 3.2,
@@ -63,7 +64,7 @@ export interface WeaponSpec {
 
 export const weapons = {
   pistol: {
-    cooldownTicks: 18,
+    cooldownTicks: 12,
     speed: 9,
     accel: 0,
     maxSpeed: 9,
@@ -77,7 +78,7 @@ export const weapons = {
     pierce: false,
   },
   shotgun: {
-    cooldownTicks: 26,
+    cooldownTicks: 19,
     speed: 10.5,
     accel: 0,
     maxSpeed: 10.5,
@@ -91,7 +92,7 @@ export const weapons = {
     pierce: false,
   },
   rocket: {
-    cooldownTicks: 44,
+    cooldownTicks: 33,
     speed: 5.5,
     accel: 0.18,
     maxSpeed: 10,
@@ -105,14 +106,14 @@ export const weapons = {
     pierce: false,
   },
   laser: {
-    cooldownTicks: 22,
+    cooldownTicks: 18,
     speed: 15,
     accel: 0,
     maxSpeed: 15,
     damage: 4,
     width: 34,
     height: 6,
-    maxDistance: 760,
+    maxDistance: 480,
     pellets: 1,
     spreadVy: 0,
     splashRadius: 0,

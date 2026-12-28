@@ -45,6 +45,7 @@ export class PlayerEntity {
   private grounded = false;
   private coyoteLeft = 0;
   private jumpBufferLeft = 0;
+  private jumpCutAvailable = false;
   private invulnTicks = 0;
   private fireCooldown = 0;
   private runFrame = 0;
@@ -56,11 +57,11 @@ export class PlayerEntity {
       loop.on("game:stageLoaded", ({ stage, preserveLoadout }) => {
         this.grid = stage.grid;
         this.stageWidth = stage.cols * tileSize;
-        this.resetPosition(stage.playerStart.x, stage.playerStart.y);
         if (!preserveLoadout) {
           this.size = "big";
           this.weapon = "pistol";
         }
+        this.resetPosition(stage.playerStart.x, stage.playerStart.feetY);
         loop.emit({ type: "player:sizeChanged", size: this.size });
         loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
       }),
@@ -71,7 +72,7 @@ export class PlayerEntity {
       loop.on("player:command", ({ command }) => {
         this.command = command;
       }),
-      loop.on("player:respawn", ({ x, y }) => this.respawn(loop, x, y)),
+      loop.on("player:respawn", ({ x, feetY }) => this.respawn(loop, x, feetY)),
       loop.on("powerup:collected", ({ kind }) => this.applyPowerUp(loop, kind)),
       loop.on("player:damaged", ({ sourceX }) =>
         this.takeDamage(loop, sourceX),
@@ -88,16 +89,17 @@ export class PlayerEntity {
   }
 
   /** Reset kinematic state and place Sarah cleanly at the requested spawn coordinates. */
-  private resetPosition(x: number, y: number): void {
+  private resetPosition(x: number, feetY: number): void {
     Object.assign(this, {
       x,
-      y,
+      y: feetY - playerSizes[this.size].height,
       vx: 0,
       vy: 0,
       facing: 1,
-      grounded: false,
+      grounded: true,
       coyoteLeft: 0,
       jumpBufferLeft: 0,
+      jumpCutAvailable: false,
       invulnTicks: 0,
       fireCooldown: 0,
       runFrame: 0,
@@ -107,10 +109,10 @@ export class PlayerEntity {
   }
 
   /** Restore Sarah at stage start with full strength and brief invulnerability. */
-  private respawn(loop: EventLoop<Events>, x: number, y: number): void {
+  private respawn(loop: EventLoop<Events>, x: number, feetY: number): void {
     this.size = "big";
     this.weapon = "pistol";
-    this.resetPosition(x, y);
+    this.resetPosition(x, feetY);
     this.invulnTicks = physics.invulnerableTicks;
     loop.emit({ type: "player:sizeChanged", size: this.size });
     loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
@@ -159,18 +161,23 @@ export class PlayerEntity {
       : Math.max(0, this.jumpBufferLeft - 1);
     if (this.jumpBufferLeft > 0 && this.coyoteLeft > 0) {
       this.vy = physics.playerJumpVelocity;
+      this.jumpCutAvailable = true;
       this.grounded = false;
       this.coyoteLeft = 0;
       this.jumpBufferLeft = 0;
       loop.emit({ type: "sound:play", cue: "jump" });
     }
-    if (!this.command.jumpHeld && this.vy < -2)
+    // Trim ascent once on release. Repeated damping made taps barely leave the floor.
+    if (this.jumpCutAvailable && !this.command.jumpHeld && this.vy < 0) {
       this.vy *= physics.jumpCutMultiplier;
+      this.jumpCutAvailable = false;
+    }
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity);
     const moved = moveVerticalWithTiles(this.grid, this.rect(), this.vy);
     this.y = moved.y;
     this.vy = moved.vy;
     this.grounded = moved.grounded;
+    if (this.vy >= 0) this.jumpCutAvailable = false;
     if (moved.hitCeilingTile) {
       loop.emit({
         type: "player:crateBump",
@@ -231,6 +238,7 @@ export class PlayerEntity {
       return;
     }
     this.weapon = kind;
+    this.fireCooldown = 0;
     const style = weaponPickupStyle[kind];
     loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
     this.emitStatusText(loop, style.label, style.color);
@@ -258,6 +266,7 @@ export class PlayerEntity {
       this.size = "small";
       this.invulnTicks = physics.invulnerableTicks;
       const pushDir: Facing = this.x + 12 >= sourceX ? 1 : -1;
+      this.jumpCutAvailable = false;
       this.vy = physics.knockbackVy;
       this.vx = pushDir * physics.knockbackVx;
       this.grounded = false;

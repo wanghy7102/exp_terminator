@@ -85,7 +85,8 @@ export class PowerUpManager {
       vx: kind === "mushroom" ? physics.mushroomSpeed : 0,
       vy: 0,
       ageTicks: 0,
-      emergeTicks: fromCrate ? physics.powerUpEmergeTicks : 0,
+      emergeTicks:
+        fromCrate && kind === "mushroom" ? physics.powerUpEmergeTicks : 0,
     });
   }
 

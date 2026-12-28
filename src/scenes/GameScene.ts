@@ -181,6 +181,12 @@ function bindOverlayButtons(
       sound.unlock();
       handler();
     };
+    // Enter may still be held for firing when a new menu takes focus.
+    const ignoreHeldEnter = (event: KeyboardEvent) => {
+      if (event.key === "Enter" && event.repeat) event.preventDefault();
+    };
+    el.addEventListener("keydown", ignoreHeldEnter);
+    cleanups.push(() => el.removeEventListener("keydown", ignoreHeldEnter));
     el.addEventListener("click", wrapped);
     cleanups.push(() => el.removeEventListener("click", wrapped));
   };

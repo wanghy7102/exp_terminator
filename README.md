@@ -13,10 +13,11 @@ Play as **Sarah Connor** fighting across 3 industrial sectors against chrome **T
 
 ## Controls
 
+- **Start or resume** with Enter when the primary button is focused.
 - **Move**: `A`/`D` or `←`/`→`
 - **Jump**: `W`, `↑`, or `Space` (hold longer for higher jumps)
-- **Fire**: `F`, `J`, `Z`, `X`, `Enter`, or `Shift`
-- **Pause / Mute**: `Esc` or `P` (window blur also pauses cleanly without auto-resuming)
+- **Fire** (hold for repeat shots): `F`, `J`, `Z`, `X`, `Enter`, or `Shift`
+- **Pause**: `Esc` or `P` (window blur also pauses cleanly without auto-resuming). Toggle sound in the pause menu.
 
 ## Development (Node 24)
 

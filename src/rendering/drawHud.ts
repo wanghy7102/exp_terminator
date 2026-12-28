@@ -5,7 +5,7 @@ import type { HudSnapshot, WeaponType } from "../events/types";
 const weaponLabels: Record<WeaponType, string> = {
   pistol: "PISTOL",
   shotgun: "SHOTGUN",
-  rocket: "ROCKET LAUNCHER",
+  rocket: "ROCKET",
   laser: "LASER",
 };
 
@@ -26,16 +26,17 @@ export class HudOverlay {
   /** Allocate HUD text elements pinned cleanly across the top bar. */
   constructor(scene: Phaser.Scene) {
     const baseStyle: Phaser.Types.GameObjects.Text.TextStyle = {
-      fontFamily: "monospace",
-      fontSize: "13px",
+      fontFamily: "Menlo, Consolas, monospace",
+      fontStyle: "bold",
+      fontSize: "15px",
       color: "#e2e8f0",
     };
-    this.leftText = scene.add.text(12, 8, "", baseStyle).setDepth(20);
+    this.leftText = scene.add.text(47, 14, "", baseStyle).setDepth(20);
     this.weaponBadge = scene.add
-      .text(12, 26, "", { ...baseStyle, fontStyle: "bold" })
+      .text(140, 14, "", { ...baseStyle, fontStyle: "bold" })
       .setDepth(20);
     this.centerText = scene.add
-      .text(viewport.width / 2, 16, "", {
+      .text(viewport.width / 2, 22, "", {
         ...baseStyle,
         fontStyle: "bold",
         color: "#f8fafc",
@@ -43,26 +44,43 @@ export class HudOverlay {
       .setOrigin(0.5)
       .setDepth(20);
     this.rightText = scene.add
-      .text(viewport.width - 12, 10, "", { ...baseStyle, align: "right" })
+      .text(viewport.width - 16, 14, "", { ...baseStyle, align: "right" })
       .setOrigin(1, 0)
       .setDepth(20);
   }
 
   /** Draw the translucent top bar and synchronize HUD text with the snapshot. */
   render(g: Phaser.GameObjects.Graphics, hud: HudSnapshot): void {
-    g.fillStyle(0x020617, 0.78).fillRect(0, 0, viewport.width, 46);
-    g.lineStyle(1, 0x334155).lineBetween(0, 46, viewport.width, 46);
-
-    const strength = hud.playerSize === "big" ? "FULL" : "SMALL (MUSHROOM!)";
-    const strengthColor = hud.playerSize === "big" ? "#4ade80" : "#fb923c";
-    this.leftText.setText(`STRENGTH: ${strength}`).setColor(strengthColor);
+    const visible = hud.screen !== "title";
+    for (const label of [
+      this.leftText,
+      this.centerText,
+      this.rightText,
+      this.weaponBadge,
+    ])
+      label.setVisible(visible);
+    if (!visible) return;
+    g.fillStyle(0x060b19, 0.92).fillRect(0, 0, viewport.width, 46);
+    g.fillStyle(0x40526e).fillRect(0, 44, viewport.width, 2);
+    const full = hud.playerSize === "big";
+    // Each pip represents a hit remaining before respawn.
+    for (let i = 0; i < 2; i++) {
+      g.fillStyle(i === 0 || full ? 0xff563d : 0x41465a).fillRect(
+        16 + i * 13,
+        13,
+        10,
+        18,
+      );
+      g.fillStyle(0xffffff, 0.4).fillRect(16 + i * 13, 13, 10, 3);
+    }
+    this.leftText.setText(`LIVES ${hud.lives}`);
     this.weaponBadge
-      .setText(`WEAPON: ${weaponLabels[hud.weapon]}`)
+      .setText(weaponLabels[hud.weapon])
       .setColor(weaponColors[hud.weapon]);
-    this.centerText.setText(
-      `SECTOR ${hud.stageIndex + 1}/${hud.totalStages}  ·  LIVES ${hud.lives}`,
+    this.centerText.setText(hud.stageName);
+    this.rightText.setText(
+      `KILLS ${hud.kills}   ${String(hud.score).padStart(7, "0")}`,
     );
-    this.rightText.setText(`SCORE ${hud.score}\nKILLS ${hud.kills}`);
   }
 
   /** Release HUD text objects on scene teardown. */

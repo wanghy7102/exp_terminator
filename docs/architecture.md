@@ -6,7 +6,7 @@ Start at [GameScene](../src/scenes/GameScene.ts). The scene wires the headless s
 
 1. [GameSession](../src/game/GameSession.ts) clamps elapsed time to 100 ms and emits `advance` at 60 Hz, followed by `render`.
 2. [TickScheduler](../src/game/TickScheduler.ts) queues ordered phases on each `advance`:
-   `input:sample` -> `stage:step` -> `player:step` -> `enemies:step` -> `powerups:step` -> `projectiles:step` -> `collisions:collect` -> `collisions:resolve`.
+   `input:sample` -> `stage:step` -> `player:step` -> `enemies:step` -> `powerups:step` -> `projectiles:step` -> `collisions:collect` -> `collisions:shots` -> `collisions:resolve`.
 3. [EventLoop](../src/events/EventLoop.ts) drains synchronous FIFO reactions completely before popping the next phase event.
 
 ## Domain Modules (Phaser-free, browser-free)
@@ -28,6 +28,6 @@ Start at [GameScene](../src/scenes/GameScene.ts). The scene wires the headless s
 
 ## Presentation & Adapters
 
-- [GameRenderer](../src/rendering/GameRenderer.ts), [drawSprites.ts](../src/rendering/drawSprites.ts), [drawHud.ts](../src/rendering/drawHud.ts) — Phaser Canvas rendering, parallax skyline, sprites, FX, floating labels, and reduced-motion camera shake.
+- [GameRenderer](../src/rendering/GameRenderer.ts), [Skyline](../src/rendering/Skyline.ts), [cityArt](../src/rendering/cityArt.ts), [drawWorld](../src/rendering/drawWorld.ts), [drawActors](../src/rendering/drawActors.ts), [drawEffects](../src/rendering/drawEffects.ts), [drawHud.ts](../src/rendering/drawHud.ts) — Phaser Canvas rendering, parallax skyline, sprites, FX, floating labels, and reduced-motion camera shake.
 - [SoundSynth](../src/audio/SoundSynth.ts) — procedural Web Audio cues unlocked by user input, muted via preferences, suspended on blur.
 - [KeyboardAdapter](../src/input/KeyboardAdapter.ts), [InputManager](../src/input/InputManager.ts), [ScreenManager](../src/ui/ScreenManager.ts), [Preferences](../src/storage/Preferences.ts), [Viewport](../src/rendering/Viewport.ts) — input buffering, blur pause (never auto-resume), focus management, and OS motion preference tracking.

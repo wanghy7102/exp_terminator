@@ -42,6 +42,7 @@ export class CollisionResolver {
       loop.on("enemy:killed", ({ id }) => {
         this.killedEnemyIds.add(id);
       }),
+      loop.on("collisions:shots", () => this.resolvePlayerProjectiles(loop)),
       loop.on("collisions:resolve", () => this.resolve(loop)),
     ]);
   }
@@ -58,7 +59,6 @@ export class CollisionResolver {
 
   /** Resolve combat, pickups, enemy damage, and goal checks in deterministic order. */
   private resolve(loop: EventLoop<Events>): void {
-    this.resolvePlayerProjectiles(loop);
     if (!this.player || this.player.dead) return;
     this.resolvePowerUps(loop, this.player);
     this.resolveEnemyProjectiles(loop, this.player);

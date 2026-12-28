@@ -1,4 +1,10 @@
-import { fxDurations, physics, tileSize, viewport } from "../config";
+import {
+  fxDurations,
+  physics,
+  powerUpSize,
+  tileSize,
+  viewport,
+} from "../config";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   Events,
@@ -117,8 +123,9 @@ export class StageEntity {
     line[col] = "usedCrate";
     loop.emit({ type: "stage:tileChanged", col, row, tile: "usedCrate" });
     const kind = this.cratePayloads.get(crateKey(col, row)) ?? "mushroom";
-    const x = col * tileSize + (tileSize - 24) / 2;
-    const y = row * tileSize;
+    const x = col * tileSize + (tileSize - powerUpSize) / 2;
+    // Weapons dispense underneath into the jumper's path. Mushrooms rise and roll.
+    const y = (row + (kind === "mushroom" ? 0 : 1)) * tileSize;
     loop.emit({ type: "powerup:spawn", kind, x, y, fromCrate: true });
     loop.emit({
       type: "fx:spawn",
