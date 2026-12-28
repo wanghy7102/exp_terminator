@@ -45,5 +45,5 @@ All new v0.3 sprites (ladder poses, Drone, icon-style pickups, Shield visual, li
 
 - [x] Updated v0.3 PNG sheets match the table above with zero leftover Mushroom, `?` crate, breakable brick, `small` Sarah, or `Gunner` frames.
 - [x] The [archive tests](../tests/browser/distribution.spec.ts) verify deployed PNGs match source PNGs at root and subpath.
-- [ ] Readable contrast, non-color-dependent pickup/widget silhouettes, active Shield visibility, and `>= 32×32` logical px button targets verified at actual gameplay scale (desktop and mobile).
-- [ ] Logical canvas visual baselines in [tests/visual/](../tests/visual/) refreshed and reviewed under `prefers-reduced-motion: reduce`.
+- [x] Readable contrast, non-color-dependent pickup/widget silhouettes, active Shield visibility, and `>= 32×32` logical px button targets verified at actual gameplay scale (desktop and mobile).
+- [x] Logical canvas visual baselines in [tests/visual/](../tests/visual/) refreshed and reviewed under `prefers-reduced-motion: reduce`.

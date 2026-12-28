@@ -21,7 +21,7 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
 Approval status: **Approved by owner (PR #34).**
-Progress: **5 / 7 milestones.**
+Progress: **6 / 7 milestones.**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
@@ -45,7 +45,7 @@ Milestones are ordered as dependency-first vertical slices. Release tags, deploy
   - Specs: [002](../specs/002-visual-design.md), [005](../specs/005-ui-navigation.md), [art-direction.md](art-direction.md)
   - Verification: Asset sheet integrity & archive parity checks (`distribution.spec.ts`), soft-lock review ensuring every sector is traversable and readable at actual scale.
   - Key risk: Vertical level density on `800×480` can clutter silhouettes against parallax backgrounds without strict contrast review.
-- [ ] **M18 Normal-play verification, balance benchmarks & presentation review.** Update `tests/helpers/pilot.ts` for ladders and deterministic widget activations, re-run `npm run benchmark` (seeds 1–3) and `npm run playtest` (Chromium/Firefox/WebKit), conduct live presentation/audio/reduced-motion review at gameplay scale, and refresh `tests/visual/` baselines.
+- [x] **M18 Normal-play verification, balance benchmarks & presentation review.** Update `tests/helpers/pilot.ts` for ladders and deterministic widget activations, re-run `npm run benchmark` (seeds 1–3) and `npm run playtest` (Chromium/Firefox/WebKit), conduct live presentation/audio/reduced-motion review at gameplay scale, and refresh `tests/visual/` baselines.
   - Specs: [001](../specs/001-gameplay.md), [008](../specs/008-testing.md)
   - Verification: Full `npm run check`, repeatable unassisted campaign completion, idle-input zero progress, deliberate-fall recovery, and documented presentation/audio findings.
   - Key risk: Drone fire cadence and lift travel timing may require tuning to keep normal play brisk without cheap hits.
