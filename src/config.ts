@@ -65,7 +65,7 @@ export interface WeaponSpec {
 
 export const weapons = {
   pistol: {
-    cooldownTicks: 12,
+    cooldownTicks: 11,
     speed: 9,
     accel: 0,
     maxSpeed: 9,

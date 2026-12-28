@@ -10,7 +10,7 @@ M0–M12 are approved for implementation in order. Release tags, deployment and 
 - [x] M5 Audio. Procedural Web Audio cues with user-gesture unlock, mute toggle, blur suspend, and shutdown teardown. [Review #15](https://github.com/wanghy7102/exp_terminator/issues/15)
 - [x] M6 Complete game. Three playable sectors leading to Victory, life loss / Game Over, Restart/Retry, and automated unit/integration/browser/archive checks. [Review #17](https://github.com/wanghy7102/exp_terminator/issues/17)
 - [x] M7 Automated play. Expand seeded `pilot.ts` bots to benchmark completion across all 3 sectors. [Review #21](https://github.com/wanghy7102/exp_terminator/issues/21)
-- [ ] M8 Balance (proposed). Compare Shotgun vs. Rocket vs. Laser strategies and Terminator density against target win times.
+- [x] M8 Balance. Compare Shotgun vs. Rocket vs. Laser strategies and Terminator density against target win times. [Review #23](https://github.com/wanghy7102/exp_terminator/issues/23)
 - [ ] M9 Polish (proposed). Mobile touch controls, sprite animations, and visual baseline snapshots under reduced motion.
 - [ ] M10 Live play (proposed). Playtest on additional browsers and mobile viewports.
 - [ ] M11 Distribution (proposed). Finalize release candidate checklist and versioned archive.
