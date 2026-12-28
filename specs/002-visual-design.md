@@ -1,44 +1,49 @@
 # Visual Design
 
-Approved
+Revised for v0.3 — Pending owner approval
 
-- Logical canvas: `800x480` pixel-crisp 2D Phaser Canvas scaled with `FIT` + `CENTER_BOTH`.
-- Cinematic 16-bit pixel art in `assets/` adapted from the existing project sprites:
+- Logical canvas: `800×480` pixel-crisp 2D Phaser Canvas scaled with `FIT` + `CENTER_BOTH`.
+- Original 16-bit pixel art in `assets/` with high contrast against moving parallax skylines:
   - Stable, cached multi-layer parallax 2029 skyline with sector-distinct themes (LA Outskirts slate/purple, Cyberdyne Foundry ember/rust, Skynet Core cyan/navy).
-  - High-contrast industrial ground, riveted bricks, glowing amber `?` supply crates, steel girders, and Extraction Gate.
-  - Unmistakable Sarah Connor silhouette (olive tank top, cargo pants, red bandana, sunglasses, animated boots, visible equipped weapon) in both `big` and `small` sizes.
-  - Chrome Terminator endoskeletons with crimson eyes (Trooper silver, Gunner dark gunmetal + plasma arm, Heavy liquid-chrome + wide visor) and mini health bar when damaged.
-  - Classic red-spotted Mushroom and color-coded weapon crates (amber Shotgun, red Rocket Launcher, cyan Laser).
-- The HUD pairs two pixel hearts with the numeric lives count. Weapon names include the matching sprite.
-- Hazard stripes mark pit edges. Directional trails distinguish shots, with stepped fireballs and scattering debris on impacts.
-- Reduced motion (`prefers-reduced-motion: reduce`) disables explosion camera shake.
+  - Industrial decks, hazard-striped pit edges, solid steel girders, climbable ladders, moving lift platforms, clickable directional button widgets, and Extraction Gate.
+  - **Single-size Sarah Connor** silhouette (olive tank top, cargo pants, red bandana, sunglasses, animated boots, visible equipped weapon) with idle, run, jump, ladder-climb, and ladder-fire poses. No `small` Sarah variant.
+  - **Active Energy Shield** visual indicator around Sarah (subtle cyan/steel halo or rim that stays clearly visible while active and breaks cleanly on hit; under `prefers-reduced-motion: reduce`, disable pulse/flicker).
+  - **Melee Terminators** with crimson eyes (`Trooper` silver, `Heavy` liquid-chrome + wide visor, clear damaged/1-stomp visual cue; `Gunner` retired) and mini health bars when damaged.
+  - **Hovering Drones** positioned above ground spans with distinct rotor/thruster silhouette and downward emitter barrel/flash so players immediately read downward threat direction.
+  - **Icon-style pickups** styled like `exp_space_shooter` badges/icons for `Shield`, `Shotgun`, `Rocket`, and `Laser` — each distinguishable by silhouette as well as color (no Mushrooms or `?` crates).
+  - **Interactive lift widgets** (`lift-up` / `lift-down` buttons): minimum `32×32` logical px framed console buttons with unmistakable upward/downward arrows, idle vs. active/pressed states, and subtle tether/color cue matching their linked lift platform.
+- The HUD pairs a life icon + numeric lives count, a **Shield active/depleted badge**, the active weapon icon + name, sector label, and score.
+- Reduced motion (`prefers-reduced-motion: reduce`) disables explosion camera shake, weapon recoil, and animated shield pulse/flicker.
 
-## Image assets
+## Image Assets
 
-Use the same root layout as `exp_space_shooter`. Keep reusable artwork in [assets/shared](../assets/shared/) and sector-specific artwork in [assets/sectors](../assets/sectors/) under one-based folders `1/`, `2/` and `3/`. Enemies shared by the three sectors use one sheet.
+Keep reusable artwork in [assets/shared](../assets/shared/) and sector-specific artwork in [assets/sectors](../assets/sectors/) under one-based folders `1/`, `2/`, and `3/`.
 
-Each transparent shared PNG contains one row of 40 × 40 px frames. Preserve the frame order from left to right when editing the images.
+Each transparent shared PNG contains one row of `40 × 40` px frames. Preserve frame order from left to right when editing. _(Exact frame indices will be locked in `src/rendering/artwork.ts` and `docs/art-direction.md` during M17.)_
 
-| Sheet          | Frames                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `player.png`   | Full and small torsos, two bandana poses, full idle, stride, passing and jump legs, small idle, run and jump legs |
-| `machines.png` | Trooper, gunner, heavy, cannon, step and stride                                                                   |
-| `weapons.png`  | Pistol, shotgun, laser and rocket                                                                                 |
-| `items.png`    | Mushroom, full heart and empty heart                                                                              |
-| `tiles.png`    | Deck, left edge, right edge, support, brick, steel, supply crate, spent crate and double edge                     |
+| Sheet          | v0.3 Frames (Proposed)                                                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `player.png`   | Single-size torso, bandana poses, idle/stride/passing/jump legs, **ladder climb (2 frames)**, and **ladder fire**                                   |
+| `machines.png` | Melee `trooper`, melee `heavy`, leg step/stride, and **hovering `drone`** (chassis, rotor frames, downward emitter)                                 |
+| `weapons.png`  | `pistol`, `shotgun`, `laser`, and `rocket` (used both in-hand and inside HUD)                                                                       |
+| `items.png`    | Icon-style badges for **`shield`**, **`shotgun`**, **`rocket`**, **`laser`**, plus HUD **life** and **shield** icons                                |
+| `tiles.png`    | Deck, left/right/double edge, support, solid steel, **ladder rail/rung**, **ladder top lip**, **lift platform**, **button up/down** (idle & active) |
 
-Center each 32 px tile in its frame with 4 px of padding. Actor parts use the top left of each frame as their origin. Keep the outline ink `#090c1b` for hit flashes.
+_Retired from v0.2.0:_ Mushrooms, `?` supply crates, spent crates, breakable bricks, `small` Sarah frames, and `Gunner` Terminator plasma-arm frame.
 
-Each sector N has `sector-N-sky.png`, `sector-N-city.png` and `sector-N-factory.png` at half resolution, 240 px high. The scaled width must cover the 800 px viewport plus the camera travel multiplied by the layer speed. The native-size `sector-N-gate.png` is 56 × 86 px with the trigger starting at (12, 22).
+Center each `32` px tile in its frame with `4` px padding. Actor parts use the top left of each frame as origin. Keep outline ink `#090c1b` for hit flashes.
 
-[Register image URLs](../src/rendering/artwork.ts) relative to the module. Preload the PNGs before enabling the start button and preserve them as separate files in production builds. If an image fails to load, offer Retry loading before starting the simulation. Transient effects, meters, text and CSS remain procedural.
+Each sector `N` keeps `sector-N-sky.png`, `sector-N-city.png`, and `sector-N-factory.png` at half resolution (`240` px high) covering the `800` px viewport plus camera travel × layer speed, and native-size `sector-N-gate.png` (`56 × 86` px, trigger at `(12, 22)`).
+
+[Register image URLs](../src/rendering/artwork.ts) relative to the module. Preload PNGs before enabling Start and preserve them as separate files in production builds. Offer Retry loading if any image fails to load. Transient effects, meters, text, and CSS remain procedural.
+
+## Asset Provenance
+
+All new v0.3 sprites (ladder poses, Drone, icon-style pickups, Shield visual, lift platform, and clickable Up/Down buttons) must be original pixel art authored in-repo with provenance documented in [docs/art-direction.md](../docs/art-direction.md). Do not copy external assets.
 
 ## Acceptance
 
-- [x] [Issue #19](https://github.com/wanghy7102/exp_terminator/issues/19) — the [archive tests](../tests/browser/distribution.spec.ts) compare the images loaded from both deployment paths against the source PNGs.
-
-- [x] Visual framing and live gameplay verified in headless/visible Chromium.
-
-## M9 motion and baselines
-
-Apply up to four logical pixels of weapon recoil during the muzzle flash. Disable recoil and camera shake under reduced motion. Compare the opening player and supply crate against [logical canvas crops](../tests/visual/) before CSS scaling.
+- [ ] Updated v0.3 PNG sheets match the table above with zero leftover Mushroom, `?` crate, breakable brick, `small` Sarah, or `Gunner` frames.
+- [ ] The [archive tests](../tests/browser/distribution.spec.ts) verify deployed PNGs match source PNGs at root and subpath.
+- [ ] Readable contrast, non-color-dependent pickup/widget silhouettes, active Shield visibility, and `>= 32×32` logical px button targets verified at actual gameplay scale (desktop and mobile).
+- [ ] Logical canvas visual baselines in [tests/visual/](../tests/visual/) refreshed and reviewed under `prefers-reduced-motion: reduce`.
