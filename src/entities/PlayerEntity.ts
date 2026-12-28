@@ -46,6 +46,7 @@ export class PlayerEntity {
   private coyoteLeft = 0;
   private jumpBufferLeft = 0;
   private jumpCutAvailable = false;
+  private knockbackLeft = 0;
   private invulnTicks = 0;
   private fireCooldown = 0;
   private runFrame = 0;
@@ -100,6 +101,7 @@ export class PlayerEntity {
       coyoteLeft: 0,
       jumpBufferLeft: 0,
       jumpCutAvailable: false,
+      knockbackLeft: 0,
       invulnTicks: 0,
       fireCooldown: 0,
       runFrame: 0,
@@ -136,8 +138,11 @@ export class PlayerEntity {
   /** Apply run input and resolve horizontal tile collisions. */
   private updateHorizontal(): void {
     const moveX = this.command.moveX;
-    this.vx = moveX * physics.playerRunSpeed;
-    if (moveX !== 0) {
+    // Keep the impact velocity until steering returns. Tile collisions can stop it sooner.
+    const recoiling = this.knockbackLeft > 0;
+    if (recoiling) this.knockbackLeft--;
+    else this.vx = moveX * physics.playerRunSpeed;
+    if (!recoiling && moveX !== 0) {
       this.facing = moveX;
       this.runFrame += 0.22;
     }
@@ -165,7 +170,8 @@ export class PlayerEntity {
       this.coyoteLeft = 0;
       this.jumpBufferLeft = 0;
       loop.emit({ type: "sound:play", cue: "jump" });
-    } else if (!this.grounded && this.coyoteLeft > 0) this.coyoteLeft--;
+    } else if (!this.grounded)
+      this.coyoteLeft = Math.max(0, this.coyoteLeft - 1);
     // Trim ascent once on release. Repeated damping made taps barely leave the floor.
     if (this.jumpCutAvailable && !this.command.jumpHeld && this.vy < 0) {
       this.vy *= physics.jumpCutMultiplier;
@@ -269,7 +275,11 @@ export class PlayerEntity {
       this.y += playerSizes.big.height - playerSizes.small.height;
       this.size = "small";
       this.invulnTicks = physics.invulnerableTicks;
-      const pushDir: Facing = this.x + 12 >= sourceX ? 1 : -1;
+      const centerX = this.x + playerSizes.big.width / 2;
+      const pushDir: Facing = centerX >= sourceX ? 1 : -1;
+      this.knockbackLeft = physics.knockbackTicks;
+      this.coyoteLeft = 0;
+      this.jumpBufferLeft = 0;
       this.jumpCutAvailable = false;
       this.vy = physics.knockbackVy;
       this.vx = pushDir * physics.knockbackVx;

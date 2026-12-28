@@ -23,6 +23,8 @@ Approved
 
 ## Simultaneous Outcomes & Boundaries
 
+- Damage clears pending jumps and ledge grace. Four ticks of horizontal recoil respect walls before steering resumes.
+
 - If a Terminator is destroyed by Sarah's shot in the same tick it overlaps Sarah, `killedEnemyIds` prevents it from damaging her.
 - Piercing lasers track `hitEnemyIds` so each beam damages each Terminator once.
 - Shrinking or growing adjusts `y` by the height difference (`big.height - small.height`) so Sarah's feet stay planted on the ground.

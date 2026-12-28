@@ -437,3 +437,38 @@ it("repeats a held pistol shot only after its full cooldown", () => {
     h.dispose();
   }
 });
+
+it.each([-1, 1] as const)(
+  "pushes away from a hit on side %i before steering resumes",
+  (side) => {
+    const h = createHarness();
+    try {
+      const { x, y, height, width } = h.player;
+      h.loop.emit({ type: "player:damaged", sourceX: x + side * width });
+      const run = { ...idle, moveX: side };
+      h.step(1, { ...run, jumpPressed: true, jumpHeld: true });
+      expect(h.player.y + h.player.height).toBeCloseTo(
+        y + height + physics.knockbackVy + physics.gravity,
+      );
+      h.step(physics.knockbackTicks - 1, run);
+      const recoiledX = x - side * physics.knockbackVx * physics.knockbackTicks;
+      expect(h.player.x).toBeCloseTo(recoiledX);
+      h.step(1, run);
+      expect(h.player.x).toBeCloseTo(recoiledX + side * physics.playerRunSpeed);
+    } finally {
+      h.dispose();
+    }
+  },
+);
+it("stops recoil at the left boundary", () => {
+  const h = createHarness();
+  try {
+    h.step(ticksPerSecond, { ...idle, moveX: -1 });
+    expect(h.player.x).toBe(0);
+    h.loop.emit({ type: "player:damaged", sourceX: h.player.width });
+    h.step(physics.knockbackTicks, { ...idle, moveX: 1 });
+    expect(h.player.x).toBe(0);
+  } finally {
+    h.dispose();
+  }
+});
