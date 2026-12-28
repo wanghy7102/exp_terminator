@@ -5,6 +5,7 @@ import type { Events, SoundCue } from "../events/types";
 export class SoundSynth {
   private context?: AudioContext;
   private muted = false;
+  private readonly voices = new Set<OscillatorNode>();
 
   /** Bind sound cue events to the Web Audio synthesizer. */
   connect(loop: EventLoop<Events>, initialMuted: boolean) {
@@ -12,6 +13,7 @@ export class SoundSynth {
     const stop = loop.on("sound:play", ({ cue }) => this.play(cue));
     return () => {
       stop();
+      this.silence();
       if (this.context) {
         void this.context.close();
         this.context = undefined;
@@ -28,6 +30,7 @@ export class SoundSynth {
 
   /** Suspend audio playback when the window blurs or hides. */
   suspend(): void {
+    this.silence();
     if (this.context && this.context.state === "running") {
       void this.context.suspend();
     }
@@ -36,6 +39,16 @@ export class SoundSynth {
   /** Update mute state immediately without dropping the audio context. */
   setMuted(muted: boolean): void {
     this.muted = muted;
+    if (muted) this.silence();
+  }
+
+  /** Discard unfinished effects so they cannot resume after blur or unmute. */
+  private silence(): void {
+    for (const voice of this.voices) {
+      voice.disconnect();
+      voice.stop();
+    }
+    this.voices.clear();
   }
 
   /** Dispatch a short procedural envelope matching the requested game cue. */
@@ -85,6 +98,11 @@ export class SoundSynth {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
+    this.voices.add(osc);
+    osc.onended = () => {
+      this.voices.delete(osc);
+      gain.disconnect();
+    };
     osc.start(now);
     osc.stop(now + duration);
   }

@@ -103,3 +103,19 @@ test("full health renders two red hearts in the gameplay HUD", async ({
     )
     .toEqual([16, 16]);
 });
+test("the pause menu preserves mute across a fresh game load", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const toggle = page.locator("#btn-mute");
+  for (const muted of [false, true]) {
+    await page.locator("#btn-start").click();
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveText(muted ? "Sound: Off" : "Sound: On");
+    if (!muted) {
+      await toggle.click();
+      await expect(toggle).toHaveText("Sound: Off");
+      await page.reload();
+    }
+  }
+});
