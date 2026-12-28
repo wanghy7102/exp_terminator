@@ -8,4 +8,4 @@ Approved
 
 ## Acceptance
 
-- [x] ESLint architectural boundaries pass with zero errors (1 non-blocking `max-lines` advisory on `PlayerEntity.ts` at 309/300 lines).
+- [x] ESLint architectural boundaries pass with zero errors including root configuration. Regression checks in `tests/unit/architecture.test.ts` reject Phaser, Date and peer entity imports.
