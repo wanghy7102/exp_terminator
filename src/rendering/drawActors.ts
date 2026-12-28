@@ -7,7 +7,14 @@ import type {
   PowerUpSnapshot,
 } from "../events/types";
 
-import { bandana, firearms, machinery, machines, playerArt } from "./sprites";
+import {
+  bandana,
+  firearms,
+  items,
+  machinery,
+  machines,
+  playerArt,
+} from "./sprites";
 
 type Graphics = FrameCanvas;
 
@@ -15,7 +22,6 @@ const shieldColor = 0x38bdf8;
 const shieldHighlight = 0xf0f9ff;
 const shieldShade = 0x0284c7;
 const badgeColor = {
-  shield: 0x38bdf8,
   laser: 0x30edff,
   rocket: 0xff4759,
   shotgun: 0xffdd64,
@@ -82,7 +88,7 @@ function drawShieldAura(
   }
 }
 
-/** Cycle through climb frames on ladders, or running/jumping poses off ladders. */
+/** Cycle through dedicated climb frames on ladders, or running/jumping poses off ladders. */
 function drawBoots(
   g: Graphics,
   player: PlayerSnapshot,
@@ -91,12 +97,12 @@ function drawBoots(
   flash: boolean,
 ): void {
   if (player.climbing) {
-    const stride = Math.sin(player.climbFrame) >= 0;
+    const first = Math.sin(player.climbFrame) >= 0;
     const origin = player.facing === 1 ? x : x + player.width;
     g.stamp(
-      stride ? playerArt.stretch : playerArt.passing,
+      first ? playerArt.climbA : playerArt.climbB,
       origin,
-      y + (stride ? playerArt.legY : playerArt.restY),
+      y + playerArt.legY,
       player.facing,
       flash,
     );
@@ -148,43 +154,24 @@ export function drawTerminator(
     Math.round(((width - 2) * hp) / maxHp),
     3,
   );
+  if (kind === "heavy") {
+    g.fillStyle(0xfbbf24).fillRect(x + width - 6, y + 10, 2, 6);
+  }
 }
 
-/** Draw an opaque hovering Drone with animated rotors, crimson eye, and downward emitter. */
+/** Stamp the animated hovering Drone sprite sheet frame with mini health bar when damaged. */
 function drawDrone(g: Graphics, enemy: EnemySnapshot, cameraX: number): void {
-  const { width, height, hp, maxHp } = enemy;
+  const { width, facing, hp, maxHp } = enemy;
   const x = Math.round(enemy.x - cameraX);
   if (x + width < 0 || x > viewport.width) return;
   const y = Math.round(enemy.y);
   const flash = enemy.hitFlashTicks > 0;
-  const outline = 0x090c1b;
-  const body = flash ? 0xffffff : 0x475569;
-  const highlight = flash ? 0xffffff : 0x94a3b8;
-  const rotorWide = Math.sin(enemy.walkFrame) >= 0;
-  const rotorX = rotorWide ? x + 2 : x + 6;
-  const rotorW = rotorWide ? width - 4 : width - 12;
-  // Top hover rotor blade and mast
-  g.fillStyle(outline).fillRect(rotorX - 1, y, rotorW + 2, 3);
-  g.fillStyle(highlight).fillRect(rotorX, y + 1, rotorW, 1);
-  g.fillStyle(outline).fillRect(x + 12, y + 3, 4, 2);
-  // Armored chassis
-  g.fillStyle(outline)
-    .fillRect(x + 2, y + 4, width - 4, 12)
-    .fillRect(x, y + 6, width, 8);
-  g.fillStyle(body).fillRect(x + 2, y + 6, width - 4, 8);
-  g.fillStyle(highlight).fillRect(x + 4, y + 6, width - 10, 2);
-  // Crimson sensor eye and downward emitter barrel
-  g.fillStyle(flash ? 0xffffff : 0xff4759).fillRect(
-    x + (enemy.facing > 0 ? 18 : 6),
-    y + 9,
-    4,
-    3,
-  );
-  g.fillStyle(outline).fillRect(x + 10, y + 16, 8, height - 16);
-  g.fillStyle(flash ? 0xffffff : 0xef4444).fillRect(x + 12, y + 17, 4, 3);
-  g.fillStyle(flash ? 0xffffff : 0xfecaca).fillRect(x + 13, y + 20, 2, 2);
+  const frame =
+    Math.sin(enemy.walkFrame) >= 0 ? machines.droneA : machines.droneB;
+  const origin = facing === 1 ? x : x + width;
+  g.stamp(frame, origin, y, facing, flash);
   if (hp >= maxHp) return;
-  g.fillStyle(outline).fillRect(x, y - 6, width, 5);
+  g.fillStyle(0x090c1b).fillRect(x, y - 6, width, 5);
   g.fillStyle(0xff4759).fillRect(
     x + 1,
     y - 5,
@@ -204,6 +191,10 @@ export function drawPowerUp(
   if (x + width < 0 || x > viewport.width) return;
   const bob = Math.sin(item.ageTicks * 0.1) * 3;
   const y = Math.round(item.y + bob);
+  if (kind === "shield") {
+    g.stamp(items.shieldBadge, x, y);
+    return;
+  }
   const color = badgeColor[kind];
   g.fillStyle(0x090c1b).fillRect(x, y, width, height);
   g.fillStyle(color)
@@ -211,23 +202,5 @@ export function drawPowerUp(
     .fillRect(x + 2, y, width - 4, height);
   g.fillStyle(0x162038).fillRect(x + 2, y + 3, width - 4, height - 6);
   g.fillStyle(0xfffdfa).fillRect(x + 2, y, 8, 2);
-  if (kind === "shield") {
-    drawShieldEmblem(g, x + 5, y + 5);
-    return;
-  }
   g.stamp(firearms[kind], x + 2, y + 6);
-}
-
-/** Draw a 14×14 pixel heater-shield glyph inside floating shield pickup badges. */
-function drawShieldEmblem(g: Graphics, x: number, y: number): void {
-  g.fillStyle(0x090c1b)
-    .fillRect(x + 1, y, 12, 8)
-    .fillRect(x + 2, y + 8, 10, 3)
-    .fillRect(x + 4, y + 11, 6, 2)
-    .fillRect(x + 6, y + 13, 2, 1);
-  g.fillStyle(shieldColor).fillRect(x + 2, y + 1, 10, 7);
-  g.fillStyle(shieldShade)
-    .fillRect(x + 3, y + 8, 8, 2)
-    .fillRect(x + 5, y + 10, 4, 2);
-  g.fillStyle(shieldHighlight).fillRect(x + 3, y + 2, 3, 3);
 }

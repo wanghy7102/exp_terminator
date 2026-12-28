@@ -1,22 +1,21 @@
-// Frames run left to right. All origins are local to the corresponding hitbox.
-const torso = ["player", 0] as const;
-const tails = ["player", 2] as const;
-const liftedTails = ["player", 3] as const;
-const idle = ["player", 4] as const;
-const stretch = ["player", 5] as const;
-const passing = ["player", 6] as const;
-const jump = ["player", 7] as const;
+// Frames run left to right in 40×40 px cells (see specs/002-visual-design.md).
 export const playerArt = {
-  torso,
-  idle,
-  stretch,
-  passing,
-  jump,
+  torso: ["player", 0],
+  idle: ["player", 3],
+  stretch: ["player", 4],
+  passing: ["player", 5],
+  jump: ["player", 6],
+  climbA: ["player", 7],
+  climbB: ["player", 8],
   legY: 30,
   restY: 28,
   bandY: 2,
-};
-export const bandana = { tails, liftedTails };
+} as const;
+
+export const bandana = {
+  tails: ["player", 1],
+  liftedTails: ["player", 2],
+} as const;
 
 export const firearms = {
   pistol: ["weapons", 0],
@@ -24,11 +23,35 @@ export const firearms = {
   laser: ["weapons", 2],
   rocket: ["weapons", 3],
 } as const;
+
 export const machines = {
   trooper: ["machines", 0],
-  heavy: ["machines", 2],
+  heavy: ["machines", 1],
+  droneA: ["machines", 4],
+  droneB: ["machines", 5],
 } as const;
+
 export const machinery = {
-  step: ["machines", 4],
-  stride: ["machines", 5],
+  step: ["machines", 2],
+  stride: ["machines", 3],
+} as const;
+
+export const items = {
+  heart: ["items", 0],
+  emptyHeart: ["items", 1],
+  shieldActive: ["items", 2],
+  shieldDepleted: ["items", 3],
+  shieldBadge: ["items", 4],
+} as const;
+
+export const tileArt = {
+  steel: 4,
+  doubleEdge: 5,
+  ladder: 6,
+  ladderTop: 7,
+  lift: 8,
+  btnUp: 9,
+  btnDown: 10,
+  btnUpActive: 11,
+  btnDownActive: 12,
 } as const;

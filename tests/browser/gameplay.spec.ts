@@ -131,7 +131,9 @@ test("clickable lift widget responds to hover/click while playing and ignores pa
   await page.locator("#btn-start").click();
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-screen", "playing");
-  const startLiftY = Number(await canvas.getAttribute("data-lift-y"));
+  const firstLiftY = async () =>
+    Number((await canvas.getAttribute("data-lift-y"))?.split(",")[0]);
+  const startLiftY = await firstLiftY();
   const box = await canvas.boundingBox();
   if (!box) throw Error("Missing canvas bounds");
   // Sector 1 lift-up button sits at col 20, row 8 (logical center 656, 272).
@@ -140,18 +142,16 @@ test("clickable lift widget responds to hover/click while playing and ignores pa
   await page.mouse.move(btnX, btnY);
   await expect(canvas).toHaveCSS("cursor", "pointer");
   await page.mouse.click(btnX, btnY);
-  await expect
-    .poll(async () => Number(await canvas.getAttribute("data-lift-y")))
-    .toBeLessThan(startLiftY);
+  await expect.poll(firstLiftY).toBeLessThan(startLiftY);
 
   // Clicking the lift-down button while paused must not move the lift.
   await page.keyboard.press("Escape");
   await expect(canvas).toHaveAttribute("data-screen", "paused");
-  const pausedLiftY = Number(await canvas.getAttribute("data-lift-y"));
+  const pausedLiftY = await firstLiftY();
   const downY = box.y + (304 / 480) * box.height;
   await page.mouse.click(btnX, downY);
   await page.waitForTimeout(150);
-  expect(Number(await canvas.getAttribute("data-lift-y"))).toBe(pausedLiftY);
+  expect(await firstLiftY()).toBe(pausedLiftY);
 });
 
 test("missing player art blocks play until a successful retry", async ({

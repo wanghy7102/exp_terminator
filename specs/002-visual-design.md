@@ -19,15 +19,15 @@ Approved (v0.3)
 
 Keep reusable artwork in [assets/shared](../assets/shared/) and sector-specific artwork in [assets/sectors](../assets/sectors/) under one-based folders `1/`, `2/`, and `3/`.
 
-Each transparent shared PNG contains one row of `40 × 40` px frames. Preserve frame order from left to right when editing. _(Exact frame indices will be locked in `src/rendering/artwork.ts` and `docs/art-direction.md` during M17.)_
+Each transparent shared PNG contains one row of `40 × 40` px frames. Preserve frame order from left to right when editing. Frame indices are locked in `src/rendering/sprites.ts` and `docs/art-direction.md`.
 
-| Sheet          | v0.3 Frames (Proposed)                                                                                                                              |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `player.png`   | Single-size torso, bandana poses, idle/stride/passing/jump legs, **ladder climb (2 frames)**, and **ladder fire**                                   |
-| `machines.png` | Melee `trooper`, melee `heavy`, leg step/stride, and **hovering `drone`** (chassis, rotor frames, downward emitter)                                 |
-| `weapons.png`  | `pistol`, `shotgun`, `laser`, and `rocket` (used both in-hand and inside HUD)                                                                       |
-| `items.png`    | Icon-style badges for **`shield`**, **`shotgun`**, **`rocket`**, **`laser`**, plus HUD **life** and **shield** icons                                |
-| `tiles.png`    | Deck, left/right/double edge, support, solid steel, **ladder rail/rung**, **ladder top lip**, **lift platform**, **button up/down** (idle & active) |
+| Sheet          | v0.3 Frames (Locked in M17)                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `player.png`   | `0` full torso, `1–2` bandana tails, `3` idle, `4` stride, `5` passing, `6` jump, `7–8` ladder climb A/B (`360 × 40`)                                                    |
+| `machines.png` | `0` melee `trooper`, `1` melee `heavy`, `2` step legs, `3` stride legs, `4–5` hovering `drone` rotor-wide/narrow (`240 × 40`)                                            |
+| `weapons.png`  | `0` `pistol`, `1` `shotgun`, `2` `laser`, `3` `rocket` (`160 × 40`)                                                                                                      |
+| `items.png`    | `0` full heart, `1` empty heart, `2` HUD active Shield, `3` HUD depleted Shield, `4` floating Shield badge (`200 × 40`)                                                  |
+| `tiles.png`    | `0` deck, `1` left edge, `2` right edge, `3` support, `4` steel, `5` double edge, `6` ladder, `7` ladder top, `8` lift, `9–10` button up/down, `11–12` active (`520×40`) |
 
 _Retired from v0.2.0:_ Mushrooms, `?` supply crates, spent crates, breakable bricks, `small` Sarah frames, and `Gunner` Terminator plasma-arm frame.
 
@@ -43,7 +43,7 @@ All new v0.3 sprites (ladder poses, Drone, icon-style pickups, Shield visual, li
 
 ## Acceptance
 
-- [ ] Updated v0.3 PNG sheets match the table above with zero leftover Mushroom, `?` crate, breakable brick, `small` Sarah, or `Gunner` frames.
-- [ ] The [archive tests](../tests/browser/distribution.spec.ts) verify deployed PNGs match source PNGs at root and subpath.
+- [x] Updated v0.3 PNG sheets match the table above with zero leftover Mushroom, `?` crate, breakable brick, `small` Sarah, or `Gunner` frames.
+- [x] The [archive tests](../tests/browser/distribution.spec.ts) verify deployed PNGs match source PNGs at root and subpath.
 - [ ] Readable contrast, non-color-dependent pickup/widget silhouettes, active Shield visibility, and `>= 32×32` logical px button targets verified at actual gameplay scale (desktop and mobile).
 - [ ] Logical canvas visual baselines in [tests/visual/](../tests/visual/) refreshed and reviewed under `prefers-reduced-motion: reduce`.

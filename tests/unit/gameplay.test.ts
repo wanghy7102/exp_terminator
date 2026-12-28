@@ -1334,3 +1334,49 @@ it("awards victory once on surviving a final gate hit and resets on Play Again",
     h.dispose();
   }
 });
+
+describe("Stage blueprint invariants", () => {
+  const isSolid = (tile: TileKind | undefined) =>
+    tile === "ground" || tile === "steel";
+
+  it("keeps ladders uncapped, lift shafts clear, and buttons linked on empty tiles", () => {
+    for (let index = 0; index < getStageCount(); index++) {
+      const stage = buildStage(index);
+      const liftIds = new Set((stage.lifts ?? []).map((l) => l.id));
+
+      for (let row = 0; row < stage.rows; row++) {
+        for (let col = 0; col < stage.cols; col++) {
+          if (stage.grid[row]?.[col] !== "ladder") continue;
+          const above = stage.grid[row - 1]?.[col];
+          if (above === "ladder") continue;
+          expect(
+            isSolid(above),
+            `stage ${index + 1} ladder top (${col},${row}) capped by solid tile`,
+          ).toBe(false);
+        }
+      }
+
+      for (const lift of stage.lifts ?? []) {
+        for (let row = lift.minRow; row <= lift.maxRow; row++) {
+          for (let col = lift.col; col < lift.col + lift.widthCols; col++) {
+            expect(
+              isSolid(stage.grid[row]?.[col]),
+              `stage ${index + 1} lift ${lift.id} shaft blocked at (${col},${row})`,
+            ).toBe(false);
+          }
+        }
+      }
+
+      for (const button of stage.buttons ?? []) {
+        expect(
+          liftIds.has(button.platformId),
+          `stage ${index + 1} button ${button.id} references unknown lift ${button.platformId}`,
+        ).toBe(true);
+        expect(
+          isSolid(stage.grid[button.row]?.[button.col]),
+          `stage ${index + 1} button ${button.id} overlaps solid tile (${button.col},${button.row})`,
+        ).toBe(false);
+      }
+    }
+  });
+});
