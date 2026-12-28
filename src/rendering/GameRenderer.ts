@@ -1,3 +1,4 @@
+import { FrameCanvas } from "./FrameCanvas";
 import type Phaser from "phaser";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
@@ -31,7 +32,7 @@ export class GameRenderer {
   /** Bind snapshot listeners to the loop and allocate graphics and HUD layers. */
   connect(loop: EventLoop<Events>, scene: Phaser.Scene) {
     const skyline = new Skyline(scene);
-    const graphics = scene.add.graphics().setDepth(1);
+    const graphics = new FrameCanvas(scene);
     const hudOverlay = new HudOverlay(scene);
     const textPool: Phaser.GameObjects.Text[] = [];
 
@@ -82,7 +83,7 @@ export class GameRenderer {
   private renderFrame(
     scene: Phaser.Scene,
     skyline: Skyline,
-    g: Phaser.GameObjects.Graphics,
+    g: FrameCanvas,
     hudOverlay: HudOverlay,
     textPool: Phaser.GameObjects.Text[],
   ): void {

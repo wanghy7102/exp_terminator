@@ -1,7 +1,8 @@
-import type Phaser from "phaser";
+import type { FrameCanvas } from "./FrameCanvas";
+
 import type { FxSnapshot, ProjectileSnapshot } from "../events/types";
 
-type Graphics = Phaser.GameObjects.Graphics;
+type Graphics = FrameCanvas;
 
 /** Draw active player weapon shots and enemy plasma bolts. */
 export function drawProjectile(

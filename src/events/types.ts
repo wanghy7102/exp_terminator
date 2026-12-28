@@ -64,14 +64,6 @@ export interface PlayerCommand {
   readonly fireHeld: boolean;
 }
 
-export interface StageTheme {
-  readonly skyTop: number;
-  readonly skyBottom: number;
-  readonly horizonGlow: number;
-  readonly skyline: number;
-  readonly accent: number;
-}
-
 export interface EnemySpawn {
   readonly kind: EnemyKind;
   readonly col: number;
@@ -88,7 +80,6 @@ export interface PowerUpSpawn {
 export interface StageData {
   readonly index: number;
   readonly name: string;
-  readonly theme: StageTheme;
   readonly cols: number;
   readonly rows: number;
   readonly grid: TileKind[][];

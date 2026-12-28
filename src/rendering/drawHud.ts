@@ -1,30 +1,12 @@
+import type { FrameCanvas } from "./FrameCanvas";
 import type Phaser from "phaser";
 import { viewport } from "../config";
 import type { HudSnapshot, WeaponType } from "../events/types";
 
-import { pixels, stamp } from "./actorPixels";
-import { firearms } from "./playerPixels";
+import { firearms } from "./sprites";
 
-const heart = pixels(`
-.RRR.RRR.
-RpWRRRRRR
-RWRRRRRRR
-RRRRRRRRr
-.RRRRRRr.
-..RRRRr..
-...RRr...
-....r....
-`);
-const emptyHeart = pixels(`
-.sss.sss.
-sdddsddds
-sddddddds
-sddddddds
-.sddddds.
-..sddds..
-...sds...
-....s....
-`);
+const heart = ["items", 1] as const;
+const emptyHeart = ["items", 2] as const;
 
 const weaponLabels: Record<WeaponType, string> = {
   pistol: "PISTOL",
@@ -74,7 +56,7 @@ export class HudOverlay {
   }
 
   /** Draw the translucent top bar and synchronize HUD text with the snapshot. */
-  render(g: Phaser.GameObjects.Graphics, hud: HudSnapshot): void {
+  render(g: FrameCanvas, hud: HudSnapshot): void {
     const visible = hud.screen !== "title";
     for (const label of [
       this.leftText,
@@ -87,10 +69,10 @@ export class HudOverlay {
     g.fillStyle(0x060b19, 0.92).fillRect(0, 0, viewport.width, 46);
     g.fillStyle(0x40526e).fillRect(0, 44, viewport.width, 2);
     const alive = hud.lives > 0;
-    stamp(g, alive ? heart : emptyHeart, 12, 14);
-    stamp(g, alive && hud.playerSize === "big" ? heart : emptyHeart, 34, 14);
+    g.stamp(alive ? heart : emptyHeart, 12, 14);
+    g.stamp(alive && hud.playerSize === "big" ? heart : emptyHeart, 34, 14);
     g.fillStyle(0x40526e).fillRect(139, 12, 2, 20);
-    stamp(g, firearms[hud.weapon], 151, 17);
+    g.stamp(firearms[hud.weapon], 151, 17);
     this.leftText.setText(`LIVES ${hud.lives}`);
     this.weaponBadge
       .setText(weaponLabels[hud.weapon])

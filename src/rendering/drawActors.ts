@@ -1,15 +1,15 @@
-import type Phaser from "phaser";
+import type { FrameCanvas } from "./FrameCanvas";
+
 import { viewport } from "../config";
 import type {
   PlayerSnapshot,
   EnemySnapshot,
   PowerUpSnapshot,
 } from "../events/types";
-import { pixels, stamp } from "./actorPixels";
-import { machines, machinery } from "./machinePixels";
-import { playerArt, bandana, firearms } from "./playerPixels";
 
-type Graphics = Phaser.GameObjects.Graphics;
+import { playerArt, bandana, firearms, machines, machinery } from "./sprites";
+
+type Graphics = FrameCanvas;
 
 /** Anchor the boots at the feet and keep both weapon poses on the shot line. */
 export function drawSarah(
@@ -28,11 +28,10 @@ export function drawSarah(
   drawBoots(g, player, x, y, flash);
   const ribbon =
     moving && Math.sin(runFrame) > 0 ? bandana.liftedTails : bandana.tails;
-  stamp(g, ribbon, origin - 12 * facing, y + art.bandY, facing, flash);
-  stamp(g, art.torso, origin, y, facing, flash);
+  g.stamp(ribbon, origin - 12 * facing, y + art.bandY, facing, flash);
+  g.stamp(art.torso, origin, y, facing, flash);
   const gunY = y + Math.round(player.height * 0.42);
-  stamp(
-    g,
+  g.stamp(
     firearms[weapon],
     origin + facing * (width - 4),
     gunY - (weapon === "rocket" ? 6 : 3),
@@ -58,7 +57,7 @@ function drawBoots(
   const walking = extended ? art.stretch : art.passing;
   const legs = running ? walking : player.grounded ? art.idle : art.jump;
   const legY = extended ? art.legY : art.restY;
-  stamp(g, legs, origin, y + legY, facing, flash);
+  g.stamp(legs, origin, y + legY, facing, flash);
 }
 
 /** Use the same hip pivot for the standard chassis and the wider armored unit. */
@@ -77,11 +76,11 @@ export function drawTerminator(
   const legs = Math.abs(phase) > 0.6 ? machinery.stride : machinery.step;
   const direction = phase < 0 ? -1 : 1;
   const hip = x + width / 2;
-  stamp(g, legs, hip - direction * 13, y + height - 16, direction, flash);
+  g.stamp(legs, hip - direction * 13, y + height - 16, direction, flash);
   const origin = facing === 1 ? x : x + width;
-  stamp(g, machines[kind], origin, y, facing, flash);
+  g.stamp(machines[kind], origin, y, facing, flash);
   if (kind === "gunner")
-    stamp(g, machinery.cannon, origin + facing * 14, y + 14, facing, flash);
+    g.stamp(machinery.cannon, origin + facing * 14, y + 14, facing, flash);
   if (hp >= maxHp) return;
   g.fillStyle(0x090c1b).fillRect(x, y - 7, width, 5);
   g.fillStyle(0xff4759).fillRect(
@@ -92,20 +91,7 @@ export function drawTerminator(
   );
 }
 
-const mushroom = pixels(`
-....####....
-..##OOOO##..
-.#pWRRRRWp#.
-.#WWRRRRWW#.
-#ORRRWWRRRO#
-#RRrpWWprRR#
-#rrrRRRRrrr#
-.###bbbb###.
-...#pttp#...
-...#pWWp#...
-...#tppp#...
-....####....
-`);
+const mushroom = ["items", 0] as const;
 const crateColor = { laser: 0x30edff, rocket: 0xff4759, shotgun: 0xffdd64 };
 
 /** Reuse the equipped weapon silhouette so each crate is legible without color. */
@@ -120,7 +106,7 @@ export function drawPowerUp(
   const bob = kind === "mushroom" ? 0 : Math.sin(item.ageTicks * 0.1) * 3;
   const y = Math.round(item.y + bob);
   if (kind === "mushroom") {
-    stamp(g, mushroom, x, y);
+    g.stamp(mushroom, x, y);
     return;
   }
   const color = crateColor[kind];
@@ -131,5 +117,5 @@ export function drawPowerUp(
     .fillRect(x + 2, y, width - 4, height);
   g.fillStyle(0x27304a).fillRect(x + 2, y + 3, width - 4, height - 6);
   g.fillStyle(0xfffdfa).fillRect(x + 2, y, 8, 2);
-  stamp(g, firearms[kind], x + 2, y + 6);
+  g.stamp(firearms[kind], x + 2, y + 6);
 }

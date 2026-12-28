@@ -8,14 +8,13 @@ import type {
   ProjectileKind,
   ProjectileOwner,
   Rect,
-  StageTheme,
   TileKind,
   WeaponType,
 } from "./types";
 
 export interface StageSnapshot {
   readonly name: string;
-  readonly theme: StageTheme;
+  readonly index: number;
   readonly cols: number;
   readonly rows: number;
   readonly grid: readonly (readonly TileKind[])[];

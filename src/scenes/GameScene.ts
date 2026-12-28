@@ -1,3 +1,4 @@
+import { artworkReady, preloadArtwork } from "../rendering/artwork";
 import Phaser from "phaser";
 import { SoundSynth } from "../audio/SoundSynth";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
@@ -36,8 +37,17 @@ const keyBindings = new Map<string, ControlAction>([
 export class GameScene extends Phaser.Scene {
   private session?: GameSession;
 
+  /** Load the shared sheets and every sector before enabling gameplay. */
+  preload(): void {
+    preloadArtwork(this);
+  }
+
   /** Construct a fresh game world per scene start and clean up every listener on shutdown. */
   create(): void {
+    if (!artworkReady(this)) {
+      showLoadError();
+      return;
+    }
     const world = createGameWorld();
     const { loop, session } = world;
     this.session = session;
@@ -69,6 +79,19 @@ export class GameScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     this.session?.frame(delta);
   }
+}
+
+/** Offer a fresh page load instead of starting with missing textures. */
+function showLoadError(): void {
+  const message = document.querySelector("#panel-title p");
+  if (message)
+    message.textContent = "Game images failed to load. Please try again.";
+  const button = document.querySelector<HTMLButtonElement>("#btn-start");
+  if (!button) return;
+  button.disabled = false;
+  button.textContent = "Retry loading";
+  button.addEventListener("click", () => location.reload(), { once: true });
+  button.focus();
 }
 
 /** Connect physical keyboard bindings and blur-to-pause behavior to the loop. */
@@ -147,6 +170,9 @@ function bindScreens(
     if (panels.has(screen)) show(screen);
     if (lastHud) syncStats(lastHud);
   });
+  document
+    .querySelector<HTMLButtonElement>("#btn-start")
+    ?.removeAttribute("disabled");
   show("title");
   return combineUnsubscribes([stopHud, stopScreen]);
 }

@@ -5,13 +5,11 @@ import type {
   PowerUpSpawn,
   Rect,
   StageData,
-  StageTheme,
   TileKind,
 } from "../events/types";
 
 interface StageBlueprint {
   readonly name: string;
-  readonly theme: StageTheme;
   readonly rows: readonly string[];
   readonly crates: readonly {
     readonly col: number;
@@ -36,13 +34,6 @@ const charToTile: Record<string, TileKind> = {
 const stageBlueprints: readonly StageBlueprint[] = [
   {
     name: "SECTOR 1 · LA OUTSKIRTS",
-    theme: {
-      skyTop: 0x0b1120,
-      skyBottom: 0x241936,
-      horizonGlow: 0x5c2b40,
-      skyline: 0x131b2e,
-      accent: 0x38bdf8,
-    },
     rows: [
       "..............................................................................................",
       "..............................................................................................",
@@ -83,13 +74,6 @@ const stageBlueprints: readonly StageBlueprint[] = [
   },
   {
     name: "SECTOR 2 · CYBERDYNE FOUNDRY",
-    theme: {
-      skyTop: 0x160b0f,
-      skyBottom: 0x3b181c,
-      horizonGlow: 0x7c2d12,
-      skyline: 0x1e1116,
-      accent: 0xf97316,
-    },
     rows: [
       "..................................................................................................",
       "..................................................................................................",
@@ -131,13 +115,6 @@ const stageBlueprints: readonly StageBlueprint[] = [
   },
   {
     name: "SECTOR 3 · SKYNET CORE",
-    theme: {
-      skyTop: 0x050a14,
-      skyBottom: 0x0f2538,
-      horizonGlow: 0x0e7490,
-      skyline: 0x0a1624,
-      accent: 0x22d3ee,
-    },
     rows: [
       "......................................................................................................",
       "......................................................................................................",
@@ -233,7 +210,6 @@ export function buildStage(index: number): StageData {
   return {
     index,
     name: blueprint.name,
-    theme: blueprint.theme,
     cols,
     rows: grid.length,
     grid,
