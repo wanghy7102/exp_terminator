@@ -1,7 +1,6 @@
 import { tileSize } from "../config";
 import type {
   EnemySpawn,
-  PowerUpKind,
   PowerUpSpawn,
   Rect,
   StageData,
@@ -11,11 +10,6 @@ import type {
 interface StageBlueprint {
   readonly name: string;
   readonly rows: readonly string[];
-  readonly crates: readonly {
-    readonly col: number;
-    readonly row: number;
-    readonly kind: PowerUpKind;
-  }[];
   readonly enemies: readonly EnemySpawn[];
   readonly powerUps: readonly PowerUpSpawn[];
 }
@@ -23,14 +17,12 @@ interface StageBlueprint {
 const charToTile: Record<string, TileKind> = {
   ".": "empty",
   "#": "ground",
-  B: "brick",
-  "?": "crate",
   S: "steel",
   G: "goal",
 };
 
 // All stages are 15 rows tall (15 * 32 = 480 px viewport height).
-// Legend: # ground, B brick, ? supply crate, S steel platform, G extraction gate.
+// Legend: # ground, S steel platform, G extraction gate.
 const stageBlueprints: readonly StageBlueprint[] = [
   {
     name: "SECTOR 1 · LA OUTSKIRTS",
@@ -45,18 +37,11 @@ const stageBlueprints: readonly StageBlueprint[] = [
       ".......................................SSSS....................SSS............................",
       "..............................................................................................",
       "..............................................................................................",
-      ".........B?B............B?B....B?B..SS.............B?B....SSSS..............B?B...............",
+      "....................................SS....................SSSS................................",
       ".......................................................................................G......",
       ".......................................................................................G......",
       "#################..#####################...##########################..#######################",
       "#################..#####################...##########################..#######################",
-    ],
-    crates: [
-      { col: 10, row: 10, kind: "shotgun" },
-      { col: 25, row: 10, kind: "mushroom" },
-      { col: 32, row: 10, kind: "rocket" },
-      { col: 52, row: 10, kind: "laser" },
-      { col: 77, row: 10, kind: "mushroom" },
     ],
     enemies: [
       { kind: "trooper", col: 20, row: 12, patrolDir: 1 },
@@ -70,7 +55,14 @@ const stageBlueprints: readonly StageBlueprint[] = [
       { kind: "trooper", col: 75, row: 12, patrolDir: -1 },
       { kind: "heavy", col: 81, row: 12, patrolDir: -1 },
     ],
-    powerUps: [{ kind: "rocket", col: 41, row: 9 }],
+    powerUps: [
+      { kind: "shotgun", col: 10, row: 10 },
+      { kind: "shield", col: 25, row: 10 },
+      { kind: "rocket", col: 32, row: 10 },
+      { kind: "rocket", col: 41, row: 9 },
+      { kind: "laser", col: 52, row: 10 },
+      { kind: "shield", col: 77, row: 10 },
+    ],
   },
   {
     name: "SECTOR 2 · CYBERDYNE FOUNDRY",
@@ -85,18 +77,11 @@ const stageBlueprints: readonly StageBlueprint[] = [
       "..................................SSSS..................SSSSS.....................................",
       "..................................................................................................",
       "..................................................................................................",
-      ".....B?B...........B?B..........SS..............B?B..SS.........SS.B?B...............B?B..........",
+      "................................SS...................SS.........SS................................",
       "...........................................................................................G......",
       "...........................................................................................G......",
       "############..############...#############..##############...###############..####################",
       "############..############...#############..##############...###############..####################",
-    ],
-    crates: [
-      { col: 6, row: 10, kind: "shotgun" },
-      { col: 20, row: 10, kind: "rocket" },
-      { col: 49, row: 10, kind: "mushroom" },
-      { col: 68, row: 10, kind: "laser" },
-      { col: 86, row: 10, kind: "rocket" },
     ],
     enemies: [
       { kind: "trooper", col: 10, row: 12, patrolDir: -1 },
@@ -111,7 +96,14 @@ const stageBlueprints: readonly StageBlueprint[] = [
       { kind: "heavy", col: 82, row: 12, patrolDir: -1 },
       { kind: "gunner", col: 87, row: 12, patrolDir: -1 },
     ],
-    powerUps: [{ kind: "laser", col: 13, row: 9 }],
+    powerUps: [
+      { kind: "shotgun", col: 6, row: 10 },
+      { kind: "laser", col: 13, row: 9 },
+      { kind: "rocket", col: 20, row: 10 },
+      { kind: "shield", col: 49, row: 10 },
+      { kind: "laser", col: 68, row: 10 },
+      { kind: "rocket", col: 86, row: 10 },
+    ],
   },
   {
     name: "SECTOR 3 · SKYNET CORE",
@@ -126,19 +118,11 @@ const stageBlueprints: readonly StageBlueprint[] = [
       "...................................SSSS.............SSSS.........SSSS................SSSS.............",
       "......................................................................................................",
       "......................................................................................................",
-      "....B?B.........B?B.........S.B?B............B?B.SS........S.B?B.............B?B..SS..................",
+      "............................S....................SS........S......................SS..................",
       "...............................................................................................G......",
       "...............................................................................................G......",
       "###########..##########..############...#############...#############...##############..##############",
       "###########..##########..############...#############...#############...##############..##############",
-    ],
-    crates: [
-      { col: 5, row: 10, kind: "mushroom" },
-      { col: 17, row: 10, kind: "shotgun" },
-      { col: 31, row: 10, kind: "rocket" },
-      { col: 46, row: 10, kind: "laser" },
-      { col: 62, row: 10, kind: "mushroom" },
-      { col: 78, row: 10, kind: "rocket" },
     ],
     enemies: [
       { kind: "gunner", col: 14, row: 12, patrolDir: -1 },
@@ -154,18 +138,21 @@ const stageBlueprints: readonly StageBlueprint[] = [
       { kind: "heavy", col: 89, row: 12, patrolDir: -1 },
       { kind: "heavy", col: 91, row: 12, patrolDir: -1 },
     ],
-    powerUps: [{ kind: "laser", col: 53, row: 6 }],
+    powerUps: [
+      { kind: "shield", col: 5, row: 10 },
+      { kind: "shotgun", col: 17, row: 10 },
+      { kind: "rocket", col: 31, row: 10 },
+      { kind: "laser", col: 46, row: 10 },
+      { kind: "laser", col: 53, row: 6 },
+      { kind: "shield", col: 62, row: 10 },
+      { kind: "rocket", col: 78, row: 10 },
+    ],
   },
 ];
 
 /** Return the total number of handcrafted stages. */
 export function getStageCount(): number {
   return stageBlueprints.length;
-}
-
-/** Format a tile coordinate into the crate payload lookup key. */
-export function crateKey(col: number, row: number): string {
-  return `${col},${row}`;
 }
 
 /** Locate the extraction gate bounds inside a parsed tile grid. */
@@ -202,10 +189,6 @@ export function buildStage(index: number): StageData {
   const grid = blueprint.rows.map((line) =>
     [...line].map((ch) => charToTile[ch] ?? "empty"),
   );
-  const cratePayloads = new Map<string, PowerUpKind>();
-  for (const crate of blueprint.crates) {
-    cratePayloads.set(crateKey(crate.col, crate.row), crate.kind);
-  }
   const cols = grid[0]?.length ?? 0;
   return {
     index,
@@ -213,8 +196,7 @@ export function buildStage(index: number): StageData {
     cols,
     rows: grid.length,
     grid,
-    cratePayloads,
-    // Every sector begins on a two-tile-deep floor. Anchor both sizes at the feet.
+    // Every sector begins on a two-tile-deep floor. Anchor Sarah cleanly at her feet.
     playerStart: { x: tileSize * 2, feetY: tileSize * (grid.length - 2) },
     goalRect: findGoalRect(grid),
     enemies: blueprint.enemies,

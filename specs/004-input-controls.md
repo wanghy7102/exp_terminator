@@ -1,6 +1,6 @@
 # Input & Controls
 
-Revised for v0.3 — Pending owner approval
+Approved (v0.3)
 
 All player inputs (keyboard, touch control pad, and canvas pointer widget clicks) enter the simulation through `input:sample` (see [Gameplay](001-gameplay.md)).
 

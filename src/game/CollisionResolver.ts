@@ -135,10 +135,9 @@ export class CollisionResolver {
     loop.emit({ type: "projectile:remove", id: proj.id });
   }
 
-  /** Collect overlapping non-emerging mushrooms and weapon pickups. */
+  /** Collect overlapping shield and weapon icon pickups. */
   private resolvePowerUps(loop: EventLoop<Events>, player: PlayerHitbox): void {
     for (const item of this.powerUps) {
-      if (item.emerging) continue;
       if (rectsOverlap(player.rect, item.rect)) {
         loop.emit({ type: "powerup:collected", id: item.id, kind: item.kind });
       }

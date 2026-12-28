@@ -2,42 +2,84 @@ import type { FrameCanvas } from "./FrameCanvas";
 
 import { viewport } from "../config";
 import type {
-  PlayerSnapshot,
   EnemySnapshot,
+  PlayerSnapshot,
   PowerUpSnapshot,
 } from "../events/types";
 
-import { playerArt, bandana, firearms, machines, machinery } from "./sprites";
+import { bandana, firearms, machinery, machines, playerArt } from "./sprites";
 
 type Graphics = FrameCanvas;
 
-/** Anchor the boots at the feet and keep both weapon poses on the shot line. */
+const shieldColor = 0x38bdf8;
+const shieldHighlight = 0xf0f9ff;
+const shieldShade = 0x0284c7;
+const badgeColor = {
+  shield: 0x38bdf8,
+  laser: 0x30edff,
+  rocket: 0xff4759,
+  shotgun: 0xffdd64,
+} as const;
+
+/** Anchor the boots at the feet and show the Energy Shield rim when active. */
 export function drawSarah(
   g: Graphics,
   player: PlayerSnapshot,
   cameraX: number,
   recoilPx: number,
+  reducedMotion: boolean,
 ): void {
   if (player.dead) return;
-  const { width, size, facing, weapon, runFrame, moving } = player;
-  const art = playerArt[size];
+  const { width, height, facing, weapon, runFrame, moving, shielded } = player;
   const x = Math.round(player.x - cameraX);
   const y = Math.round(player.y);
   const origin = facing === 1 ? x : x + width;
-  // A brief white pulse keeps the player visible throughout damage immunity.
-  const flash = player.invulnTicks > 0 && player.invulnTicks % 12 < 3;
+  // A brief white pulse keeps the player visible throughout damage immunity unless reduced motion is active.
+  const flash =
+    !reducedMotion && player.invulnTicks > 0 && player.invulnTicks % 12 < 3;
+  if (shielded) drawShieldAura(g, x, y, width, height, runFrame, reducedMotion);
   drawBoots(g, player, x, y, flash);
   const ribbon =
     moving && Math.sin(runFrame) > 0 ? bandana.liftedTails : bandana.tails;
-  g.stamp(ribbon, origin - 12 * facing, y + art.bandY, facing, flash);
-  g.stamp(art.torso, origin, y, facing, flash);
-  const gunY = y + Math.round(player.height * 0.42);
+  g.stamp(ribbon, origin - 12 * facing, y + playerArt.bandY, facing, flash);
+  g.stamp(playerArt.torso, origin, y, facing, flash);
+  const gunY = y + Math.round(height * 0.42);
   g.stamp(
     firearms[weapon],
     origin + facing * (width - 4 - recoilPx),
     gunY - (weapon === "rocket" ? 6 : 3),
     facing,
   );
+}
+
+/** Frame Sarah in an opaque cyan barrier rim for crisp, cross-platform pixel art. */
+function drawShieldAura(
+  g: Graphics,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  phase: number,
+  reducedMotion: boolean,
+): void {
+  const left = x - 2;
+  const top = y - 2;
+  const outerW = width + 4;
+  const outerH = height + 2;
+  g.fillStyle(shieldColor)
+    .fillRect(left, top, outerW, 2)
+    .fillRect(left, top + 2, 2, 8)
+    .fillRect(left + outerW - 2, top + 2, 2, 8)
+    .fillRect(left, top + outerH - 8, 2, 8)
+    .fillRect(left + outerW - 2, top + outerH - 8, 2, 8);
+  g.fillStyle(shieldHighlight)
+    .fillRect(left, top, 2, 2)
+    .fillRect(left + outerW - 2, top, 2, 2);
+  if (reducedMotion || Math.sin(phase * 1.5) >= 0) {
+    g.fillStyle(shieldShade)
+      .fillRect(left, top + 16, 2, 4)
+      .fillRect(left + outerW - 2, top + 16, 2, 4);
+  }
 }
 
 /** Cycle through two passing and two extended poses per runFrame revolution. */
@@ -47,17 +89,20 @@ function drawBoots(
   x: number,
   y: number,
   flash: boolean,
-) {
-  const art = playerArt[player.size];
+): void {
   const phase = Math.sin(player.runFrame);
   const running = player.moving && player.grounded;
   const extended = running && Math.abs(phase) > 0.6;
   const strideDirection = player.facing * phase < 0 ? -1 : 1;
   const facing = running ? strideDirection : player.facing;
   const origin = facing === 1 ? x : x + player.width;
-  const walking = extended ? art.stretch : art.passing;
-  const legs = running ? walking : player.grounded ? art.idle : art.jump;
-  const legY = extended ? art.legY : art.restY;
+  const walking = extended ? playerArt.stretch : playerArt.passing;
+  const legs = running
+    ? walking
+    : player.grounded
+      ? playerArt.idle
+      : playerArt.jump;
+  const legY = extended ? playerArt.legY : playerArt.restY;
   g.stamp(legs, origin, y + legY, facing, flash);
 }
 
@@ -92,10 +137,7 @@ export function drawTerminator(
   );
 }
 
-const mushroom = ["items", 0] as const;
-const crateColor = { laser: 0x30edff, rocket: 0xff4759, shotgun: 0xffdd64 };
-
-/** Reuse the equipped weapon silhouette so each crate is legible without color. */
+/** Render floating icon badges so every weapon and shield pickup reads without color. */
 export function drawPowerUp(
   g: Graphics,
   item: PowerUpSnapshot,
@@ -104,19 +146,32 @@ export function drawPowerUp(
   const { kind, width, height } = item;
   const x = Math.round(item.x - cameraX);
   if (x + width < 0 || x > viewport.width) return;
-  const bob = kind === "mushroom" ? 0 : Math.sin(item.ageTicks * 0.1) * 3;
+  const bob = Math.sin(item.ageTicks * 0.1) * 3;
   const y = Math.round(item.y + bob);
-  if (kind === "mushroom") {
-    g.stamp(mushroom, x, y);
-    return;
-  }
-  const color = crateColor[kind];
-  g.fillStyle(color, 0.16).fillRect(x - 3, y - 3, width + 6, height + 6);
+  const color = badgeColor[kind];
   g.fillStyle(0x090c1b).fillRect(x, y, width, height);
   g.fillStyle(color)
     .fillRect(x, y + 2, width, height - 4)
     .fillRect(x + 2, y, width - 4, height);
-  g.fillStyle(0x27304a).fillRect(x + 2, y + 3, width - 4, height - 6);
+  g.fillStyle(0x162038).fillRect(x + 2, y + 3, width - 4, height - 6);
   g.fillStyle(0xfffdfa).fillRect(x + 2, y, 8, 2);
+  if (kind === "shield") {
+    drawShieldEmblem(g, x + 5, y + 5);
+    return;
+  }
   g.stamp(firearms[kind], x + 2, y + 6);
+}
+
+/** Draw a 14×14 pixel heater-shield glyph inside floating shield pickup badges. */
+function drawShieldEmblem(g: Graphics, x: number, y: number): void {
+  g.fillStyle(0x090c1b)
+    .fillRect(x + 1, y, 12, 8)
+    .fillRect(x + 2, y + 8, 10, 3)
+    .fillRect(x + 4, y + 11, 6, 2)
+    .fillRect(x + 6, y + 13, 2, 1);
+  g.fillStyle(shieldColor).fillRect(x + 2, y + 1, 10, 7);
+  g.fillStyle(shieldShade)
+    .fillRect(x + 3, y + 8, 8, 2)
+    .fillRect(x + 5, y + 10, 4, 2);
+  g.fillStyle(shieldHighlight).fillRect(x + 3, y + 2, 3, 3);
 }

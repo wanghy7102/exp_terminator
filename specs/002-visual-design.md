@@ -1,6 +1,6 @@
 # Visual Design
 
-Revised for v0.3 — Pending owner approval
+Approved (v0.3)
 
 - Logical canvas: `800×480` pixel-crisp 2D Phaser Canvas scaled with `FIT` + `CENTER_BOTH`.
 - Original 16-bit pixel art in `assets/` with high contrast against moving parallax skylines:

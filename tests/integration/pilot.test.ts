@@ -18,7 +18,7 @@ function createPilotWorld(): World<BotSnapshot, PlayerCommand> {
     width: 24,
     height: 46,
     facing: 1,
-    size: "big",
+    shielded: true,
     weapon: "pistol",
     grounded: false,
     invulnTicks: 0,

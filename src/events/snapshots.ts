@@ -3,7 +3,6 @@ import type {
   Facing,
   FxKind,
   GameScreen,
-  PlayerSize,
   PowerUpKind,
   ProjectileKind,
   ProjectileOwner,
@@ -29,7 +28,7 @@ export interface PlayerSnapshot {
   readonly width: number;
   readonly height: number;
   readonly facing: Facing;
-  readonly size: PlayerSize;
+  readonly shielded: boolean;
   readonly weapon: WeaponType;
   readonly grounded: boolean;
   readonly invulnTicks: number;
@@ -94,6 +93,6 @@ export interface HudSnapshot {
   readonly lives: number;
   readonly score: number;
   readonly kills: number;
-  readonly playerSize: PlayerSize;
+  readonly shielded: boolean;
   readonly weapon: WeaponType;
 }

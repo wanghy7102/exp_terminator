@@ -1,46 +1,53 @@
 import { describe, expect, it } from "vitest";
 import {
   physics,
-  playerSizes,
+  playerSize,
   runRules,
   tileSize,
   ticksPerSecond,
   weapons,
 } from "../../src/config";
+import type { SoundCue } from "../../src/events/types";
 import { buildStage, getStageCount } from "../../src/utils/stages";
 
-import { createHarness, idle } from "../helpers/harness";
 import { campaign } from "../helpers/campaign";
+import { createHarness, idle } from "../helpers/harness";
+
 describe("exp-terminator stage blueprints", () => {
-  it("maps every crate payload coordinate to an actual crate tile", () => {
+  it("excludes legacy brick and crate tiles and places floating shield and weapon icons", () => {
     for (let i = 0; i < getStageCount(); i++) {
       const stage = buildStage(i);
-      for (const key of stage.cratePayloads.keys()) {
-        const [colStr, rowStr] = key.split(",");
-        const col = Number(colStr);
-        const row = Number(rowStr);
-        expect(stage.grid[row]?.[col], `Stage ${i} crate at ${key}`).toBe(
-          "crate",
-        );
+      for (const row of stage.grid) {
+        for (const tile of row) {
+          expect(["empty", "ground", "steel", "goal"]).toContain(tile);
+        }
       }
+      expect(stage.powerUps.some((p) => p.kind === "shield")).toBe(true);
+      expect(stage.powerUps.some((p) => p.kind !== "shield")).toBe(true);
     }
   });
 });
 
-describe("Sarah Connor shrink & mushroom recovery", () => {
-  it("shrinks big Sarah on hit, restores full strength on mushroom while keeping feet grounded, and ends run at zero lives", () => {
+describe("Single-size Sarah Connor Energy Shield & icon pickups", () => {
+  it("breaks Shield without resizing, restores Shield or awards +500, and respawns shielded", () => {
     const h = createHarness();
+    const cues: SoundCue[] = [];
+    h.loop.on("sound:play", ({ cue }) => cues.push(cue));
     try {
       h.step(20);
-      expect(h.player.size).toBe("big");
-      const feetBeforeShrink = Math.round(h.player.y + h.player.height);
+      expect(h.player.shielded).toBe(true);
+      expect(h.hud.shielded).toBe(true);
+      expect(h.player.height).toBe(playerSize.height);
+      const feetBeforeHit = Math.round(h.player.y + h.player.height);
 
-      // Hit big Sarah -> shrinks to small with invulnerability
+      // Hit shielded Sarah -> breaks Shield with invulnerability and unchanged hitbox size
       h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
       h.step(1);
-      expect(h.player.size).toBe("small");
-      expect(h.player.height).toBe(playerSizes.small.height);
+      expect(h.player.shielded).toBe(false);
+      expect(h.hud.shielded).toBe(false);
+      expect(h.player.height).toBe(playerSize.height);
       expect(h.player.invulnTicks).toBeGreaterThan(0);
+      expect(cues).toContain("shieldBreak");
 
       // Hit again during invulnerability -> ignored
       h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
@@ -49,35 +56,44 @@ describe("Sarah Connor shrink & mushroom recovery", () => {
 
       // Let Sarah land and wait out invulnerability
       h.step(95);
-      const smallFeet = Math.round(h.player.y + h.player.height);
-      expect(smallFeet).toBe(feetBeforeShrink);
+      expect(Math.round(h.player.y + h.player.height)).toBe(feetBeforeHit);
 
-      // Collect mushroom -> grows back to big with feet at exact same row
+      // Collect shield icon -> restores Shield with zero bonus score
+      const scoreBeforeRestore = h.hud.score;
       h.loop.emit({
         type: "powerup:spawn",
-        kind: "mushroom",
+        kind: "shield",
         x: h.player.x,
         y: h.player.y,
-        fromCrate: false,
       });
       h.step(2);
-      expect(h.player.size).toBe("big");
-      expect(Math.round(h.player.y + h.player.height)).toBe(smallFeet);
+      expect(h.player.shielded).toBe(true);
+      expect(h.hud.shielded).toBe(true);
+      expect(h.hud.score).toBe(scoreBeforeRestore);
+      expect(cues).toContain("shieldPickup");
 
-      // Mushroom while already big awards bonus score
-      const scoreBeforeBonus = h.hud.score;
+      // Collecting another shield icon while already shielded awards bonus score
       h.loop.emit({
         type: "powerup:spawn",
-        kind: "mushroom",
+        kind: "shield",
         x: h.player.x,
         y: h.player.y,
-        fromCrate: false,
       });
       h.step(2);
-      expect(h.hud.score).toBe(scoreBeforeBonus + runRules.mushroomBonusScore);
+      expect(h.hud.score).toBe(scoreBeforeRestore + runRules.shieldBonusScore);
 
-      // Exhaust all lives -> gameover
-      for (let i = 0; i < runRules.initialLives; i++) {
+      // Exhaust shield, then take an unshielded hit -> costs 1 life and respawns shielded
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(physics.invulnerableTicks + 2);
+      expect(h.player.shielded).toBe(false);
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(1);
+      expect(h.hud.lives).toBe(runRules.initialLives - 1);
+      expect(h.player.shielded).toBe(true);
+      expect(h.player.invulnTicks).toBeGreaterThan(0);
+
+      // Exhaust remaining lives -> gameover
+      for (let i = 0; i < runRules.initialLives - 1; i++) {
         h.loop.emit({ type: "player:died" });
         h.step(1);
       }
@@ -90,27 +106,78 @@ describe("Sarah Connor shrink & mushroom recovery", () => {
       expect(h.hud.screen).toBe("playing");
       expect(h.hud.lives).toBe(runRules.initialLives);
       expect(h.hud.score).toBe(0);
-      expect(h.player.size).toBe("big");
+      expect(h.player.shielded).toBe(true);
+      expect(h.hud.shielded).toBe(true);
     } finally {
       h.dispose();
     }
   });
 
-  it("spawns a configured weapon power-up when a supply crate is bumped", () => {
+  it("awards shield bonus when two shield icons are collected on the same tick while unshielded", () => {
     const h = createHarness();
     try {
-      const beforeCount = h.powerUps.length;
-      // Stage 1 crate at (10, 10) holds Shotgun
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(physics.invulnerableTicks + 2);
+      expect(h.player.shielded).toBe(false);
+      const scoreBefore = h.hud.score;
       h.loop.emit({
-        type: "player:crateBump",
-        col: 10,
-        row: 10,
-        playerSize: "big",
+        type: "powerup:spawn",
+        kind: "shield",
+        x: h.player.x,
+        y: h.player.y,
+      });
+      h.loop.emit({
+        type: "powerup:spawn",
+        kind: "shield",
+        x: h.player.x,
+        y: h.player.y,
       });
       h.step(1);
-      expect(h.stage.grid[10]?.[10]).toBe("usedCrate");
-      expect(h.powerUps.length).toBe(beforeCount + 1);
-      expect(h.powerUps.at(-1)?.kind).toBe("shotgun");
+      expect(h.player.shielded).toBe(true);
+      expect(h.hud.shielded).toBe(true);
+      expect(h.hud.score).toBe(scoreBefore + runRules.shieldBonusScore);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("bypasses an active Shield when Sarah falls into a pit", () => {
+    const h = createHarness();
+    try {
+      expect(h.player.shielded).toBe(true);
+      const run = { ...idle, moveX: 1 as const };
+      for (let i = 0; i < 6 * ticksPerSecond; i++) {
+        h.step(1, run);
+        if (h.hud.lives < runRules.initialLives) break;
+      }
+      expect(h.hud.lives).toBe(runRules.initialLives - 1);
+      expect(h.player.shielded).toBe(true);
+    } finally {
+      h.dispose();
+    }
+  });
+
+  it("restores Shield on sector advance while preserving the equipped weapon", () => {
+    const h = createHarness();
+    try {
+      h.loop.emit({
+        type: "powerup:spawn",
+        kind: "shotgun",
+        x: h.player.x,
+        y: h.player.y,
+      });
+      h.step(2);
+      h.loop.emit({ type: "player:damaged", sourceX: h.player.x + 20 });
+      h.step(2);
+      expect(h.player.weapon).toBe("shotgun");
+      expect(h.player.shielded).toBe(false);
+
+      h.loop.emit({ type: "player:reachedGoal" });
+      h.step(runRules.stageClearDelayTicks + 2);
+      expect(h.hud.stageIndex).toBe(1);
+      expect(h.player.weapon).toBe("shotgun");
+      expect(h.player.shielded).toBe(true);
+      expect(h.hud.shielded).toBe(true);
     } finally {
       h.dispose();
     }
@@ -126,7 +193,6 @@ describe("Weapons: Shotgun, Rocket Launcher, and Laser", () => {
         kind: "shotgun",
         x: h.player.x,
         y: h.player.y,
-        fromCrate: false,
       });
       h.step(2);
       expect(h.player.weapon).toBe("shotgun");
@@ -168,7 +234,6 @@ describe("Weapons: Shotgun, Rocket Launcher, and Laser", () => {
         kind: "laser",
         x: h.player.x,
         y: h.player.y,
-        fromCrate: false,
       });
       h.step(2);
       expect(h.player.weapon).toBe("laser");
@@ -223,11 +288,11 @@ describe("Weapons: Shotgun, Rocket Launcher, and Laser", () => {
   });
 });
 
-it("keeps spawn safe and awards the first shotgun on a short jump", () => {
+it("keeps spawn safe and awards the first shotgun icon on a short jump", () => {
   const h = createHarness();
   try {
     h.step(10 * ticksPerSecond);
-    expect(h.player.size).toBe("big");
+    expect(h.player.shielded).toBe(true);
     expect(h.hud.lives).toBe(runRules.initialLives);
     const targetX = tileSize * 10.5 - h.player.width / 2;
     h.step(Math.round((targetX - h.player.x) / physics.playerRunSpeed), {
@@ -236,7 +301,6 @@ it("keeps spawn safe and awards the first shotgun on a short jump", () => {
     });
     h.step(1, { ...idle, jumpPressed: true });
     h.step(10);
-    expect(h.stage.grid[10]?.[10]).toBe("usedCrate");
     expect(h.player.weapon).toBe("shotgun");
   } finally {
     h.dispose();
@@ -252,7 +316,12 @@ it("ignores contact with a machine destroyed in the same tick", () => {
     h.loop.on("collisions:collect", () => {
       h.loop.emit({
         type: "hitbox:player",
-        hitbox: { rect: target, size: "big", dead: false, invulnerable: false },
+        hitbox: {
+          rect: target,
+          shielded: true,
+          dead: false,
+          invulnerable: false,
+        },
       });
     });
     h.loop.emit({
@@ -267,7 +336,7 @@ it("ignores contact with a machine destroyed in the same tick", () => {
     });
     h.step();
     expect(h.hud.kills).toBe(1);
-    expect(h.player.size).toBe("big");
+    expect(h.player.shielded).toBe(true);
   } finally {
     h.dispose();
   }
@@ -403,7 +472,7 @@ it.each([
       h.step(physics.invulnerableTicks);
       h.loop.emit({ type: "player:damaged", sourceX: h.player.x });
       h.step(physics.invulnerableTicks);
-      expect(h.player.size).toBe("small");
+      expect(h.player.shielded).toBe(false);
       expect(h.hud.lives).toBe(lives);
       const stop = arrangeGateContact(h);
       h.step();
@@ -431,7 +500,7 @@ it("awards victory once on surviving a final gate hit and resets on Play Again",
     const stop = arrangeGateContact(h);
     h.step(2);
     stop();
-    expect(h.player.size).toBe("small");
+    expect(h.player.shielded).toBe(false);
     expect(h.hud.screen).toBe("victory");
     expect(extractions).toBe(1);
     expect(h.hud.score).toBe(getStageCount() * runRules.stageClearBonusScore);
@@ -444,7 +513,7 @@ it("awards victory once on surviving a final gate hit and resets on Play Again",
       score: 0,
       kills: 0,
       weapon: "pistol",
-      playerSize: "big",
+      shielded: true,
     });
   } finally {
     h.dispose();

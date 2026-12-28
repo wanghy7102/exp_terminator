@@ -1,6 +1,6 @@
 # Product Requirements
 
-Revised for v0.3 — Pending owner approval (supersedes v0.2.0 Mario-themed baseline once approved)
+Approved (v0.3) — supersedes v0.2.0 Mario-themed baseline
 
 A browser-based side-scrolling action platformer featuring **Sarah Connor** fighting melee **Terminators** and hovering **Drones** across 3 redesigned multi-level sectors on desktop and mobile viewports.
 
@@ -37,7 +37,7 @@ The following v0.2.0 behaviors are intentionally retired once v0.3 is approved:
 
 ## Acceptance
 
-- [ ] Single-size Sarah, 1-hit Shield, 3 lives, and floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`) implemented with no crates, Mushrooms, shrinking, or breakable bricks remaining (see [Gameplay](001-gameplay.md), [Scoring](006-scoring.md)).
+- [x] Single-size Sarah, 1-hit Shield, 3 lives, and floating icon pickups (`shield`, `shotgun`, `rocket`, `laser`) implemented with no crates, Mushrooms, shrinking, or breakable bricks remaining (see [Gameplay](001-gameplay.md), [Scoring](006-scoring.md)).
 - [ ] Melee-only Terminators (`trooper`, `heavy`), stomp damage/bounce, and hovering downward-firing Drones implemented and unit-tested.
 - [ ] Climbable ladders (including horizontal firing from ladders) and direct-click `lift-up`/`lift-down` platform widgets implemented across all 3 redesigned vertical sectors (see [Input & Controls](004-input-controls.md), [UI & Navigation](005-ui-navigation.md)).
 - [ ] Updated v0.3 artwork, HUD, reduced-motion behavior, and audio cues verified (see [Visual Design](002-visual-design.md), [Audio](003-audio.md)).

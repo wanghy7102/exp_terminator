@@ -1,6 +1,6 @@
 # Scoring
 
-Revised for v0.3 — Pending owner approval
+Approved (v0.3)
 
 All score values stay centralized in `src/config.ts` (`enemyConfigs`, `runRules`). Unconfirmed v0.3 replacements are labeled _(proposal)_.
 
