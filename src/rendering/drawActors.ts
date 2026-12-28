@@ -52,7 +52,7 @@ export function drawSarah(
   );
 }
 
-/** Frame Sarah in a cyan barrier rim without pulsing when reduced motion is active. */
+/** Frame Sarah in an opaque cyan barrier rim for crisp, cross-platform pixel art. */
 function drawShieldAura(
   g: Graphics,
   x: number,
@@ -62,18 +62,24 @@ function drawShieldAura(
   phase: number,
   reducedMotion: boolean,
 ): void {
-  const fillAlpha = reducedMotion ? 0.14 : 0.12 + 0.06 * Math.sin(phase * 1.5);
   const left = x - 2;
   const top = y - 2;
   const outerW = width + 4;
   const outerH = height + 2;
-  g.fillStyle(shieldColor, fillAlpha).fillRect(left, top, outerW, outerH);
   g.fillStyle(shieldColor)
     .fillRect(left, top, outerW, 2)
     .fillRect(left, top + 2, 2, 8)
     .fillRect(left + outerW - 2, top + 2, 2, 8)
     .fillRect(left, top + outerH - 8, 2, 8)
     .fillRect(left + outerW - 2, top + outerH - 8, 2, 8);
+  g.fillStyle(shieldHighlight)
+    .fillRect(left, top, 2, 2)
+    .fillRect(left + outerW - 2, top, 2, 2);
+  if (reducedMotion || Math.sin(phase * 1.5) >= 0) {
+    g.fillStyle(shieldShade)
+      .fillRect(left, top + 16, 2, 4)
+      .fillRect(left + outerW - 2, top + 16, 2, 4);
+  }
 }
 
 /** Cycle through two passing and two extended poses per runFrame revolution. */
@@ -143,7 +149,6 @@ export function drawPowerUp(
   const bob = Math.sin(item.ageTicks * 0.1) * 3;
   const y = Math.round(item.y + bob);
   const color = badgeColor[kind];
-  g.fillStyle(color, 0.16).fillRect(x - 3, y - 3, width + 6, height + 6);
   g.fillStyle(0x090c1b).fillRect(x, y, width, height);
   g.fillStyle(color)
     .fillRect(x, y + 2, width, height - 4)
