@@ -38,7 +38,7 @@ export default [
     },
   },
   {
-    files: ["src/{events,game,entities,config,utils}/**/*.ts"],
+    files: ["src/config.ts", "src/{events,game,entities,config,utils}/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -52,6 +52,7 @@ export default [
         "document",
         "localStorage",
         "performance",
+        "Date",
       ],
     },
   },
