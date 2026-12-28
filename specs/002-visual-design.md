@@ -38,3 +38,7 @@ Each sector N has `sector-N-sky.png`, `sector-N-city.png` and `sector-N-factory.
 - [x] [Issue #19](https://github.com/wanghy7102/exp_terminator/issues/19) — the [archive tests](../tests/browser/distribution.spec.ts) compare the images loaded from both deployment paths against the source PNGs.
 
 - [x] Visual framing and live gameplay verified in headless/visible Chromium.
+
+## M9 motion and baselines
+
+Apply up to four logical pixels of weapon recoil during the muzzle flash. Disable recoil and camera shake under reduced motion. Compare the opening player and supply crate against [logical canvas crops](../tests/visual/) before CSS scaling.

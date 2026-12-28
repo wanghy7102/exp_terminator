@@ -5,14 +5,13 @@ import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type { Events, GameScreen, HudSnapshot } from "../events/types";
 import { createGameWorld } from "../game/createGameWorld";
 import type { GameSession } from "../game/GameSession";
+import { bindTouch, type ControlAction } from "../input/TouchAdapter";
 import { InputManager } from "../input/InputManager";
 import { keyboard } from "../input/KeyboardAdapter";
 import { GameRenderer } from "../rendering/GameRenderer";
 import { watchMotion } from "../rendering/Viewport";
 import { preferences } from "../storage/Preferences";
 import { screenManager } from "../ui/ScreenManager";
-
-type ControlAction = "left" | "right" | "jump" | "fire" | "pause";
 
 const keyBindings = new Map<string, ControlAction>([
   ["ArrowLeft", "left"],
@@ -60,6 +59,7 @@ export class GameScene extends Phaser.Scene {
     const disconnect = combineUnsubscribes([
       bindInputSample(loop, input),
       bindKeyboard(loop, input, sound),
+      bindTouch(loop, input, () => sound.unlock()),
       bindOverlayButtons(loop, sound, prefsStore, prefs),
       watchMotion(prefs.reducedMotion, (reduced) =>
         renderer.setReducedMotion(reduced),
@@ -123,12 +123,10 @@ function bindInputSample(
   input: InputManager<ControlAction>,
 ): () => void {
   return loop.on("input:sample", () => {
-    const moveX =
-      input.active("left") === input.active("right")
-        ? 0
-        : input.active("right")
-          ? 1
-          : -1;
+    // Consume fresh edges even while held so a release cannot add a stale step.
+    const left = input.consume("left") || input.active("left");
+    const right = input.consume("right") || input.active("right");
+    const moveX = left === right ? 0 : right ? 1 : -1;
     loop.emit({
       type: "player:command",
       command: {
@@ -256,8 +254,14 @@ function attachProbe(
   return combineUnsubscribes([
     loop.on("snapshot:player", ({ player }) => {
       canvas.setAttribute("data-player-x", String(Math.round(player.x)));
+      canvas.setAttribute("data-player-y", String(Math.round(player.y)));
       canvas.setAttribute("data-player-size", player.size);
       canvas.setAttribute("data-weapon", player.weapon);
+    }),
+    loop.on("snapshot:projectiles", ({ projectiles }) => {
+      canvas.dataset.shots = String(
+        projectiles.filter((p) => p.owner === "player").length,
+      );
     }),
     loop.on("snapshot:hud", ({ hud }) => {
       canvas.setAttribute("data-screen", hud.screen);

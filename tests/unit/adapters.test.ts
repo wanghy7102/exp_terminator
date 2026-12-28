@@ -102,3 +102,16 @@ it("retains a failed write when even reading preferences is blocked", () => {
   expect(memory.write(true)).toBe(false);
   expect(memory.read()).toBe(true);
 });
+it("releasing a finger preserves a second pointer and a physical key", () => {
+  const keys = new InputManager<string>();
+  keys.update("fire", true);
+  keys.update("fire", true, 4);
+  keys.update("fire", true, 5);
+  keys.update("fire", false, 4);
+  keys.update("fire", false);
+  expect(keys.active("fire")).toBe(true);
+  expect(keys.consume("fire")).toBe(true);
+  expect(keys.consume("fire")).toBe(false);
+  keys.update("fire", false, 5);
+  expect(keys.active("fire")).toBe(false);
+});

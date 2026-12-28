@@ -96,7 +96,13 @@ export class GameRenderer {
     drawTiles(g, { ...stage, cameraX });
     for (const item of this.powerUps) drawPowerUp(g, item, cameraX);
     for (const enemy of this.enemies) drawTerminator(g, enemy, cameraX);
-    if (this.player) drawSarah(g, this.player, cameraX);
+    // The muzzle lifetime is measured in simulation ticks, independent of refresh rate.
+    const muzzle = this.fx.find((item) => item.kind === "muzzle");
+    const recoil =
+      muzzle && !this.reducedMotion
+        ? Math.round((4 * muzzle.life) / muzzle.maxLife)
+        : 0;
+    if (this.player) drawSarah(g, this.player, cameraX, recoil);
     for (const proj of this.projectiles) drawProjectile(g, proj, cameraX);
     drawFx(g, this.fx, cameraX);
     this.syncFloatingText(scene, textPool, cameraX);
