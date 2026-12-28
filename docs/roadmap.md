@@ -21,7 +21,7 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
 Approval status: **Approved by owner (PR #34).**
-Progress: **6 / 7 milestones.**
+Progress: **7 / 7 milestones (candidate ready; release tags & publication owner-gated).**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
@@ -49,7 +49,7 @@ Milestones are ordered as dependency-first vertical slices. Release tags, deploy
   - Specs: [001](../specs/001-gameplay.md), [008](../specs/008-testing.md)
   - Verification: Full `npm run check`, repeatable unassisted campaign completion, idle-input zero progress, deliberate-fall recovery, and documented presentation/audio findings.
   - Key risk: Drone fire cadence and lift travel timing may require tuning to keep normal play brisk without cheap hits.
-- [ ] **M19 Release candidate archive & store refresh (owner-gated).** Version bump, release candidate archive, updated listing screenshots (`listing:demo`), and owner review before any tag or external publication.
+- [x] **M19 Release candidate archive & store refresh (owner-gated).** Version bump, release candidate archive, updated listing screenshots (`listing:demo`), and owner review before any tag or external publication. [Review #47](https://github.com/wanghy7102/exp_terminator/issues/47)
   - Specs: [008](../specs/008-testing.md), [009](../specs/009-ci-cd.md)
   - Verification: Extracted ZIP checks at root and subpath plus owner sign-off.
   - Key risk: External publication remains blocked until explicit owner authorization.
