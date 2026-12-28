@@ -6,7 +6,7 @@ Approved
   - `title` — mission overview, power-up legend, Start Mission button
   - `playing` — transparent pointer-events-none layer
   - `paused` — Resume, Sound On/Off, Restart
-  - `stageClear` — sector cleared transition banner
+  - `stageClear` — sector cleared transition banner. Pause or focus loss freezes the countdown until Resume. Restart discards it.
   - `victory` — final score, Terminator kills, Play Again
   - `gameover` — final score, Terminator kills, Retry
 - On transitions focus moves to the primary button, falling back to the panel during play and timed transitions. Enter activates the focused button.
