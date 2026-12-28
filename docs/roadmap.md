@@ -21,7 +21,7 @@ M0–M12 are completed and approved. Release tags, deployment, and store publica
 ## v0.3.0 · Vertical Combat & Interactive Widgets Overhaul
 
 Approval status: **Approved by owner (PR #34).**
-Progress: **3 / 7 milestones.**
+Progress: **4 / 7 milestones.**
 
 Milestones are ordered as dependency-first vertical slices. Release tags, deployment, and store publication remain owner-gated.
 
@@ -37,7 +37,7 @@ Milestones are ordered as dependency-first vertical slices. Release tags, deploy
   - Specs: [001](../specs/001-gameplay.md), [004](../specs/004-input-controls.md)
   - Verification: Unit tests for climb/descent/top-lip/fire/detach and browser input tests for keyboard aliases + mobile touch `Up`/`Down`.
   - Key risk: Overlapping ladder grab and jump on `W`/`↑` near ledges must feel predictable on both keyboard and touch.
-- [ ] **M16 Direct-click interactive widgets & lift platforms.** Add `widget:activate` input queueing via `Viewport` hit-testing, paired `lift-up`/`lift-down` buttons, moving platform vertical carry, anti-crush ceiling/floor halting, pointer cursor hover, expanded coarse-pointer hit slop, and overlay pointer gating.
+- [x] **M16 Direct-click interactive widgets & lift platforms.** Add `widget:activate` input queueing via `Viewport` hit-testing, paired `lift-up`/`lift-down` buttons, moving platform vertical carry, anti-crush ceiling/floor halting, pointer cursor hover, expanded coarse-pointer hit slop, and overlay pointer gating. [Review #41](https://github.com/wanghy7102/exp_terminator/issues/41)
   - Specs: [001](../specs/001-gameplay.md), [004](../specs/004-input-controls.md), [005](../specs/005-ui-navigation.md)
   - Verification: Unit tests for carry/stops/anti-crush/gating; browser tests for mouse click, touch tap, simultaneous hold + widget tap, and paused-overlay blocking.
   - Key risk: Multi-touch coordinate mapping under `FIT` scaling and preventing platform/player jitter on direction reversals.

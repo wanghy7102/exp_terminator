@@ -5,6 +5,7 @@ import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type { Events, GameScreen, HudSnapshot } from "../events/types";
 import { createGameWorld } from "../game/createGameWorld";
 import type { GameSession } from "../game/GameSession";
+import { bindCanvasWidgets } from "../input/PointerAdapter";
 import { bindTouch, type ControlAction } from "../input/TouchAdapter";
 import { InputManager } from "../input/InputManager";
 import { keyboard } from "../input/KeyboardAdapter";
@@ -60,6 +61,7 @@ export class GameScene extends Phaser.Scene {
 
     const disconnect = combineUnsubscribes([
       bindInputSample(loop, input),
+      bindCanvasWidgets(loop, this.game.canvas, () => sound.unlock()),
       bindKeyboard(loop, input, sound),
       bindTouch(loop, input, () => sound.unlock()),
       bindOverlayButtons(loop, sound, prefsStore, prefs),
@@ -272,6 +274,13 @@ function attachProbe(
     loop.on("snapshot:projectiles", ({ projectiles }) => {
       canvas.dataset.shots = String(
         projectiles.filter((p) => p.owner === "player").length,
+      );
+    }),
+    loop.on("snapshot:stage", ({ stage }) => {
+      canvas.setAttribute("data-camera-x", String(Math.round(stage.cameraX)));
+      canvas.setAttribute(
+        "data-lift-y",
+        stage.lifts.map((l) => Math.round(l.y)).join(","),
       );
     }),
     loop.on("snapshot:hud", ({ hud }) => {

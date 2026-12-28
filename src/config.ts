@@ -142,3 +142,12 @@ export const fxDurations = {
   smoke: 12,
   hitFlash: 8,
 } as const;
+
+export const widgetConfig = {
+  liftSpeed: 2.0,
+  buttonSize: 32,
+  coarseTouchHitSize: 44,
+  liftHeight: 16,
+  pulseTicks: 14,
+  liftMoveSoundIntervalTicks: 16,
+} as const;

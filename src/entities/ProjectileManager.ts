@@ -2,13 +2,14 @@ import { tileSize, viewport } from "../config";
 import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   Events,
+  LiftPlatformSnapshot,
   ProjectileHitbox,
   ProjectileKind,
   ProjectileOwner,
   ProjectileSnapshot,
   TileKind,
 } from "../events/types";
-import { findOverlappingSolidTile } from "../utils/tilePhysics";
+import { findOverlappingSolidTile, rectsOverlap } from "../utils/tilePhysics";
 
 interface ActiveProjectile {
   readonly id: number;
@@ -34,6 +35,7 @@ interface ActiveProjectile {
 /** Own all active player shots and downward Drone bolts. */
 export class ProjectileManager {
   private grid: readonly (readonly TileKind[])[] = [];
+  private lifts: readonly LiftPlatformSnapshot[] = [];
   private stageWidth: number = viewport.width;
   private playing = false;
   private nextId = 1;
@@ -44,9 +46,13 @@ export class ProjectileManager {
     return combineUnsubscribes([
       loop.on("game:stageLoaded", ({ stage }) => {
         this.grid = stage.grid;
+        this.lifts = [];
         this.stageWidth = stage.cols * tileSize;
         this.projectiles = [];
         this.nextId = 1;
+      }),
+      loop.on("stage:liftsUpdated", ({ lifts }) => {
+        this.lifts = lifts;
       }),
       loop.on("game:screenChanged", ({ screen }) => {
         this.playing = screen === "playing";
@@ -145,7 +151,8 @@ export class ProjectileManager {
       return true;
     }
     const wall = findOverlappingSolidTile(this.grid, proj);
-    if (!wall) return false;
+    const liftHit = this.lifts.some((lift) => rectsOverlap(proj, lift));
+    if (!wall && !liftHit) return false;
     this.handleWallHit(loop, proj);
     return true;
   }

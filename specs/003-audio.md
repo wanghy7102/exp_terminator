@@ -13,5 +13,5 @@ Approved (v0.3)
 ## Acceptance
 
 - [x] Mute toggle persists via `Preferences` and cleanly disconnects on teardown.
-- [ ] New v0.3 cues (`shieldPickup`, `shieldBreak`, `stomp`, `droneFire`, `widgetClick`, throttled `liftMove`) synthesized with no clipping or repetition spam while platforms sit idle.
+- [x] New v0.3 cues (`shieldPickup`, `shieldBreak`, `stomp`, `droneFire`, `widgetClick`, throttled `liftMove`) synthesized with no clipping or repetition spam while platforms sit idle.
 - [x] Retired cues (`crate`, `grow`, `shrink`) removed from cue mappings and event handlers.

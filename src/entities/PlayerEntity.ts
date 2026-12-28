@@ -10,6 +10,7 @@ import { combineUnsubscribes, type EventLoop } from "../events/EventLoop";
 import type {
   Events,
   Facing,
+  LiftPlatformSnapshot,
   PlayerCommand,
   PowerUpKind,
   Rect,
@@ -21,8 +22,10 @@ import {
   findLadderBelowFeet,
   findLadderTopRow,
   findOverlappingLadderCol,
+  findOverlappingSolidTile,
   moveHorizontalWithTiles,
   moveVerticalWithTiles,
+  rectsOverlap,
 } from "../utils/tilePhysics";
 import {
   buildMuzzleFx,
@@ -44,6 +47,7 @@ const idleCommand: PlayerCommand = {
 /** Own Sarah Connor's single-size movement, climbing, Energy Shield, weapons, and damage rules. */
 export class PlayerEntity {
   private grid: readonly (readonly TileKind[])[] = [];
+  private lifts: readonly LiftPlatformSnapshot[] = [];
   private stageWidth: number = viewport.width;
   private playing = false;
   private command: PlayerCommand = idleCommand;
@@ -73,12 +77,16 @@ export class PlayerEntity {
     return combineUnsubscribes([
       loop.on("game:stageLoaded", ({ stage, preserveLoadout }) => {
         this.grid = stage.grid;
+        this.lifts = [];
         this.stageWidth = stage.cols * tileSize;
         this.shielded = true;
         if (!preserveLoadout) this.weapon = "pistol";
         this.resetPosition(stage.playerStart.x, stage.playerStart.feetY);
         loop.emit({ type: "player:shieldChanged", shielded: this.shielded });
         loop.emit({ type: "player:weaponChanged", weapon: this.weapon });
+      }),
+      loop.on("stage:liftsUpdated", ({ lifts }) => {
+        this.lifts = lifts;
       }),
       loop.on("game:screenChanged", ({ screen }) => {
         this.playing = screen === "playing";
@@ -145,6 +153,7 @@ export class PlayerEntity {
     if (this.invulnTicks > 0) this.invulnTicks -= 1;
     if (this.fireCooldown > 0) this.fireCooldown -= 1;
     if (this.ladderRegrabCooldown > 0) this.ladderRegrabCooldown -= 1;
+    this.carryWithLift();
     this.prevBottom = this.y + playerSize.height;
     const steppedIntoTop = this.tryAttachLadder();
     if (steppedIntoTop) {
@@ -344,14 +353,72 @@ export class PlayerEntity {
     this.applyGravityAndMoveVertical();
   }
 
-  /** Advance vertical velocity under gravity and resolve solid/ladder-top collisions. */
+  /** Advance vertical velocity under gravity and resolve solid, lift, and ladder-top collisions. */
   private applyGravityAndMoveVertical(): void {
+    const prevY = this.y;
+    const preMoveVy = this.vy;
     this.vy = Math.min(physics.maxFallSpeed, this.vy + physics.gravity);
     const moved = moveVerticalWithTiles(this.grid, this.rect(), this.vy);
+    const nextRect = { ...this.rect(), y: moved.y };
+    const liftHit = this.resolveLiftVertical(prevY, nextRect, preMoveVy);
+    if (liftHit) {
+      this.y = liftHit.y;
+      this.vy = 0;
+      this.grounded = liftHit.grounded;
+      if (liftHit.grounded) this.jumpCutAvailable = false;
+      return;
+    }
     this.y = moved.y;
     this.vy = moved.vy;
     this.grounded = moved.grounded;
     if (this.vy >= 0) this.jumpCutAvailable = false;
+  }
+
+  /** Carry grounded Sarah smoothly with a moving lift platform underneath her feet. */
+  private carryWithLift(): void {
+    if (this.climbing || !this.grounded) return;
+    const feetY = this.y + playerSize.height;
+    for (const lift of this.lifts) {
+      if (lift.dy === 0) continue;
+      const horizOverlap =
+        this.x < lift.x + lift.width && this.x + playerSize.width > lift.x;
+      const prevLiftY = lift.y - lift.dy;
+      if (horizOverlap && Math.abs(feetY - prevLiftY) <= 3) {
+        this.y += lift.dy;
+        return;
+      }
+    }
+  }
+
+  /** Resolve landing on top of or bumping the underside of moving lift platforms. */
+  private resolveLiftVertical(
+    prevY: number,
+    nextRect: Rect,
+    vy: number,
+  ): { y: number; grounded: boolean } | null {
+    const prevBottom = prevY + playerSize.height;
+    for (const lift of this.lifts) {
+      if (vy >= 0) {
+        const horizOverlap =
+          nextRect.x < lift.x + lift.width &&
+          nextRect.x + nextRect.width > lift.x;
+        const slop = Math.max(4, Math.abs(lift.dy) + 2);
+        if (
+          horizOverlap &&
+          prevBottom <= lift.y + slop &&
+          nextRect.y + nextRect.height >= lift.y
+        ) {
+          return { y: lift.y - playerSize.height, grounded: true };
+        }
+      } else if (rectsOverlap(nextRect, lift)) {
+        const pushedY = lift.y + lift.height;
+        if (findOverlappingSolidTile(this.grid, { ...nextRect, y: pushedY })) {
+          continue;
+        }
+        return { y: pushedY, grounded: false };
+      }
+    }
+    return null;
   }
 
   /** Spawn horizontal projectiles according to Sarah's currently equipped weapon. */

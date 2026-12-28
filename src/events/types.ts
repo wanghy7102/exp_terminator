@@ -2,6 +2,7 @@ import type {
   EnemySnapshot,
   FxSnapshot,
   HudSnapshot,
+  LiftPlatformSnapshot,
   PlayerSnapshot,
   PowerUpSnapshot,
   ProjectileSnapshot,
@@ -12,10 +13,12 @@ export type {
   EnemySnapshot,
   FxSnapshot,
   HudSnapshot,
+  LiftPlatformSnapshot,
   PlayerSnapshot,
   PowerUpSnapshot,
   ProjectileSnapshot,
   StageSnapshot,
+  WidgetButtonSnapshot,
 } from "./snapshots";
 
 export type Facing = 1 | -1;
@@ -33,6 +36,8 @@ export type SoundCue =
   | "jump"
   | "stomp"
   | "droneFire"
+  | "widgetClick"
+  | "liftMove"
   | "shieldPickup"
   | "shieldBreak"
   | "powerup"
@@ -79,6 +84,25 @@ export interface PowerUpSpawn {
   readonly row: number;
 }
 
+export type WidgetButtonAction = "lift-up" | "lift-down";
+
+export interface LiftPlatformSpawn {
+  readonly id: string;
+  readonly col: number;
+  readonly widthCols: number;
+  readonly startRow: number;
+  readonly minRow: number;
+  readonly maxRow: number;
+}
+
+export interface WidgetButtonSpawn {
+  readonly id: string;
+  readonly platformId: string;
+  readonly action: WidgetButtonAction;
+  readonly col: number;
+  readonly row: number;
+}
+
 export interface StageData {
   readonly index: number;
   readonly name: string;
@@ -89,6 +113,8 @@ export interface StageData {
   readonly goalRect: Rect;
   readonly enemies: readonly EnemySpawn[];
   readonly powerUps: readonly PowerUpSpawn[];
+  readonly lifts?: readonly LiftPlatformSpawn[];
+  readonly buttons?: readonly WidgetButtonSpawn[];
 }
 
 export interface StageLoadedPayload {
@@ -148,6 +174,11 @@ export type Events = {
   "game:restart": { type: "game:restart" };
   "game:stageLoaded": { type: "game:stageLoaded" } & StageLoadedPayload;
   "game:screenChanged": { type: "game:screenChanged"; screen: GameScreen };
+  "widget:activate": { type: "widget:activate"; buttonId: string };
+  "stage:liftsUpdated": {
+    type: "stage:liftsUpdated";
+    lifts: readonly LiftPlatformSnapshot[];
+  };
   "player:command": { type: "player:command"; command: PlayerCommand };
   "player:stompedEnemy": {
     type: "player:stompedEnemy";
