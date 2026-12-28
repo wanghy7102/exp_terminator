@@ -14,3 +14,7 @@ Use tests/helpers/pilot.ts for seeded fixed-tick attempts and docs/balance-revie
 ## M7 automated play
 
 Run `npm run benchmark` for seeds 1–3 with the five [documented profiles](../docs/balance-review.md). Count time from game start, report active sector seconds separately, and stop after 90 seconds. Require repeatable outcomes, a win after a deliberate fall, expert completion and zero progress from idle input. Keep assisted comparisons separate.
+
+## M10 live play
+
+Run `npm run playtest` across Chromium, Firefox and WebKit. Check desktop movement and fire, blur and restart, touch and pause in both orientations, and production game over and retry. Record browser versions and device limitations in [the playtest report](../docs/playtest.md).
