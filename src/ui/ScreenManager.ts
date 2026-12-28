@@ -11,7 +11,7 @@ export function screenManager<S>(
     clearInput();
     for (const element of panels.values()) element.hidden = element !== panel;
     panel.tabIndex = -1;
-    panel.focus({ preventScroll: true });
+    (panel.querySelector("button") ?? panel).focus({ preventScroll: true });
     active = panel;
   };
 }

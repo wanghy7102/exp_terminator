@@ -13,7 +13,8 @@ import type {
 import { HudOverlay } from "./drawHud";
 import { drawPowerUp, drawSarah, drawTerminator } from "./drawActors";
 import { drawFx, drawProjectile } from "./drawEffects";
-import { drawBackground, drawTiles } from "./drawWorld";
+import { Skyline } from "./Skyline";
+import { drawTiles } from "./drawWorld";
 
 /** Subscribe to domain render snapshots and draw the full Phaser frame. */
 export class GameRenderer {
@@ -29,6 +30,7 @@ export class GameRenderer {
 
   /** Bind snapshot listeners to the loop and allocate graphics and HUD layers. */
   connect(loop: EventLoop<Events>, scene: Phaser.Scene) {
+    const skyline = new Skyline(scene);
     const graphics = scene.add.graphics().setDepth(1);
     const hudOverlay = new HudOverlay(scene);
     const textPool: Phaser.GameObjects.Text[] = [];
@@ -54,7 +56,7 @@ export class GameRenderer {
       }),
       loop.on("snapshot:hud", ({ hud }) => {
         this.hud = hud;
-        this.renderFrame(scene, graphics, hudOverlay, textPool);
+        this.renderFrame(scene, skyline, graphics, hudOverlay, textPool);
       }),
       loop.on("projectile:exploded", () => {
         if (!this.reducedMotion) this.shakeTicks = 12;
@@ -63,6 +65,7 @@ export class GameRenderer {
 
     return () => {
       unsubscribe();
+      skyline.destroy();
       graphics.destroy();
       hudOverlay.destroy();
       for (const label of textPool) label.destroy();
@@ -78,6 +81,7 @@ export class GameRenderer {
   /** Render background, tiles, entities, effects, floating labels, and HUD. */
   private renderFrame(
     scene: Phaser.Scene,
+    skyline: Skyline,
     g: Phaser.GameObjects.Graphics,
     hudOverlay: HudOverlay,
     textPool: Phaser.GameObjects.Text[],
@@ -87,7 +91,7 @@ export class GameRenderer {
     const shakeX = this.computeShakeOffset();
     const cameraX = stage.cameraX + shakeX;
     g.clear();
-    drawBackground(g, cameraX, stage.theme);
+    skyline.scroll(stage, cameraX);
     drawTiles(g, { ...stage, cameraX });
     for (const item of this.powerUps) drawPowerUp(g, item, cameraX);
     for (const enemy of this.enemies) drawTerminator(g, enemy, cameraX);

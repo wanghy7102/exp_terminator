@@ -11,23 +11,21 @@ export function drawProjectile(
 ): void {
   const x = Math.round(proj.x - cameraX);
   const y = Math.round(proj.y);
-  if (proj.owner === "enemy") {
-    g.fillStyle(0xef4444).fillRect(x, y, proj.width, proj.height);
-    g.fillStyle(0xfecaca).fillRect(
-      x + 2,
-      y + 1,
-      proj.width - 4,
-      proj.height - 2,
+  drawTracer(g, proj, x, y);
+  if (proj.owner === "enemy" || proj.weapon === "laser") {
+    const plasma = proj.owner === "enemy";
+    const inset = plasma ? 1 : 2;
+    g.fillStyle(plasma ? 0xef4444 : 0x06b6d4).fillRect(
+      x,
+      y,
+      proj.width,
+      proj.height,
     );
-    return;
-  }
-  if (proj.weapon === "laser") {
-    g.fillStyle(0x06b6d4).fillRect(x, y, proj.width, proj.height);
-    g.fillStyle(0xecfeff).fillRect(
+    g.fillStyle(plasma ? 0xfecaca : 0xecfeff).fillRect(
       x + 2,
-      y + 2,
+      y + inset,
       proj.width - 4,
-      proj.height - 4,
+      proj.height - 2 * inset,
     );
     return;
   }
@@ -37,6 +35,30 @@ export function drawProjectile(
   }
   const color = proj.weapon === "shotgun" ? 0xfbbf24 : 0xfde047;
   g.fillStyle(color).fillRect(x, y, proj.width, proj.height);
+  g.fillStyle(0xffffff).fillRect(x + 1, y + 1, proj.width - 2, 2);
+}
+
+/** Place the luminous trail behind the round regardless of firing direction. */
+function drawTracer(
+  g: Graphics,
+  proj: ProjectileSnapshot,
+  x: number,
+  y: number,
+): void {
+  const glow =
+    proj.owner === "enemy"
+      ? 0xff153e
+      : proj.weapon === "laser"
+        ? 0x00faff
+        : 0xff9222;
+  const trail = proj.vx > 0 ? x - 10 : x + proj.width;
+  g.fillStyle(glow, 0.25).fillRect(
+    x - 3,
+    y - 3,
+    proj.width + 6,
+    proj.height + 6,
+  );
+  g.fillStyle(glow, 0.6).fillRect(trail, y + 1, 10, proj.height - 2);
 }
 
 /** Draw an accelerating rocket with a nose cone and flame tail. */
@@ -75,17 +97,86 @@ export function drawFx(
     const alpha = Math.max(0.1, item.life / item.maxLife);
     const sx = Math.round(item.x - cameraX);
     const sy = Math.round(item.y);
-    if (item.kind === "explosion") {
-      const outer = item.radius * (0.35 + progress * 0.65);
-      g.fillStyle(0xf97316, alpha * 0.65).fillCircle(sx, sy, outer);
-      g.fillStyle(0xfef08a, alpha * 0.85).fillCircle(sx, sy, outer * 0.55);
+    if (item.kind === "smoke") {
+      const radius = Math.round(item.radius * (0.8 + progress));
+      g.fillStyle(item.color, alpha * 0.6).fillRect(
+        sx - radius,
+        sy - radius,
+        2 * radius,
+        2 * radius,
+      );
       continue;
     }
-    const scale = item.kind === "smoke" ? 0.8 + progress : 1 - progress * 0.4;
-    g.fillStyle(item.color, alpha).fillCircle(
-      sx,
-      sy,
-      Math.max(2, item.radius * scale),
+    if (item.kind === "muzzle") {
+      const r = Math.ceil(item.radius * alpha);
+      g.fillStyle(item.color, 0.7)
+        .fillRect(sx - r, sy - 2, r * 2, 4)
+        .fillRect(sx - 2, sy - r, 4, r * 2);
+      g.fillStyle(0xffffff, alpha).fillRect(sx - 3, sy - 3, 6, 6);
+      continue;
+    }
+    if (item.kind === "explosion")
+      drawFireball(g, sx, sy, item.radius, progress);
+    drawFragments(g, item, sx, sy, progress);
+  }
+}
+
+/** Layer pixel-stepped bands of flame with a hot core that fades first. */
+function drawFireball(
+  g: Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  t: number,
+) {
+  const outer = radius * (0.35 + 0.65 * t);
+  for (const [scale, color] of [
+    [1, 0xfa4020],
+    [0.73, 0xff9b20],
+    [0.47, 0xffed88],
+    [0.24, 0xffffff],
+  ] as const) {
+    const r = outer * scale;
+    g.fillStyle(color, (1 - t) * (1.2 - scale * 0.65));
+    for (let row = -4; row <= 4; row++) {
+      const half = Math.round(r * Math.sqrt(1 - (row / 4.5) ** 2));
+      g.fillRect(
+        x - half,
+        y + Math.floor(((row - 0.5) * r) / 4.5),
+        half * 2,
+        Math.ceil(r / 4.5) + 1,
+      );
+    }
+  }
+}
+
+/** Use the event ID for repeatable scattering, with gravity pulling metal down. */
+function drawFragments(
+  g: Graphics,
+  item: FxSnapshot,
+  x: number,
+  y: number,
+  t: number,
+) {
+  const debris = item.kind === "debris";
+  const count = item.kind === "spark" ? 7 : 16;
+  for (let i = 0; i < count; i++) {
+    const angle = item.id + (i * 2 * Math.PI) / count;
+    const distance = item.radius * (0.35 + t) * (1 + (i % 3) * 0.35);
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance + (debris ? 36 * t * t : 0);
+    const size = debris ? 5 : 3;
+    g.fillStyle(i % 2 ? item.color : 0xffcc64, 1 - t).fillRect(
+      x + Math.round(dx),
+      y + Math.round(dy),
+      size,
+      size,
+    );
+    g.fillStyle(0xfffcdd, 1 - t).fillRect(
+      x + Math.round(dx * 0.85),
+      y + Math.round(dy * 0.85),
+      2,
+      2,
     );
   }
 }

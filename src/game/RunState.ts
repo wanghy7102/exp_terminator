@@ -105,8 +105,7 @@ export class RunState {
     }
     loop.emit({
       type: "player:respawn",
-      x: this.stage.playerStart.x,
-      y: this.stage.playerStart.y,
+      ...this.stage.playerStart,
     });
   }
 

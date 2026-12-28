@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { playerSizes, runRules, tileSize, weapons } from "../../src/config";
+import {
+  physics,
+  playerSizes,
+  runRules,
+  tileSize,
+  ticksPerSecond,
+  weapons,
+} from "../../src/config";
 import type {
   EnemySnapshot,
   HudSnapshot,
@@ -11,6 +18,8 @@ import type {
 } from "../../src/events/types";
 import { createGameWorld } from "../../src/game/createGameWorld";
 import { buildStage, getStageCount } from "../../src/utils/stages";
+
+import { play } from "../helpers/pilot";
 
 const idle: PlayerCommand = {
   moveX: 0,
@@ -288,3 +297,110 @@ describe("Weapons: Shotgun, Rocket Launcher, and Laser", () => {
     }
   });
 });
+
+it("keeps spawn safe and awards the first shotgun on a short jump", () => {
+  const h = createHarness();
+  try {
+    h.step(10 * ticksPerSecond);
+    expect(h.player.size).toBe("big");
+    expect(h.hud.lives).toBe(runRules.initialLives);
+    const targetX = tileSize * 10.5 - h.player.width / 2;
+    h.step(Math.round((targetX - h.player.x) / physics.playerRunSpeed), {
+      ...idle,
+      moveX: 1,
+    });
+    h.step(1, { ...idle, jumpPressed: true });
+    h.step(10);
+    expect(h.stage.grid[10]?.[10]).toBe("usedCrate");
+    expect(h.player.weapon).toBe("shotgun");
+  } finally {
+    h.dispose();
+  }
+});
+
+it("ignores contact with a machine destroyed in the same tick", () => {
+  const h = createHarness();
+  try {
+    const target = h.enemies[0];
+    if (!target) throw Error("Missing first patrol");
+    // Force both contacts in the same collection phase, then use real shot resolution.
+    h.loop.on("collisions:collect", () => {
+      h.loop.emit({
+        type: "hitbox:player",
+        hitbox: { rect: target, size: "big", dead: false, invulnerable: false },
+      });
+    });
+    h.loop.emit({
+      type: "projectile:spawn",
+      ...weapons.laser,
+      owner: "player",
+      weapon: "laser",
+      x: target.x,
+      y: target.y + target.height / 2,
+      vx: weapons.laser.speed,
+      vy: 0,
+    });
+    h.step();
+    expect(h.hud.kills).toBe(1);
+    expect(h.player.size).toBe("big");
+  } finally {
+    h.dispose();
+  }
+});
+
+/** Adapt the headless game to the input-only pilot. No stage or loadout overrides. */
+function createCampaign() {
+  const h = createHarness();
+  return {
+    snapshot: () => ({ player: h.player, stage: h.stage }),
+    step: (commands: readonly PlayerCommand[]) => h.step(1, commands[0]),
+    outcome: () => {
+      if (h.hud.screen === "victory") return "victory" as const;
+      if (h.hud.screen === "gameover") return "loss" as const;
+    },
+    metrics: () => ({
+      kills: h.hud.kills,
+      lives: h.hud.lives,
+      stage: h.hud.stageIndex,
+    }),
+    dispose: h.dispose,
+  };
+}
+
+it.each([1, 2, 3])(
+  "clears all three sectors with only movement, jumps and fire (seed %i)",
+  (seed) => {
+    const result = play(
+      {
+        seed,
+        profile: "expert",
+        mode: "normal",
+        modifications: [],
+        tickRate: ticksPerSecond,
+        maxTicks: 90 * ticksPerSecond,
+      },
+      createCampaign,
+      ({ player, stage }, _tick, _profile, random) => {
+        // Probe about one tile ahead of the leading foot, varying takeoff by a few pixels.
+        const lookAheadPx = tileSize * (0.9 + random() * 0.2);
+        const col = Math.floor(
+          (player.x + player.width + lookAheadPx) / tileSize,
+        );
+        const jumpPressed =
+          player.grounded && stage.grid[stage.rows - 1]?.[col] === "empty";
+        return [
+          {
+            ...idle,
+            moveX: 1,
+            fireHeld: true,
+            jumpPressed,
+            jumpHeld: jumpPressed || !player.grounded,
+          },
+        ];
+      },
+    );
+    expect(result.outcome).toBe("victory");
+    expect(result.metrics.stage).toBe(getStageCount() - 1);
+    expect(result.metrics.kills).toBeGreaterThan(0);
+  },
+);

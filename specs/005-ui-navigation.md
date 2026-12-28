@@ -9,7 +9,8 @@ Approved
   - `stageClear` — sector cleared transition banner
   - `victory` — final score, Terminator kills, Play Again
   - `gameover` — final score, Terminator kills, Retry
-- Focus shifts only on real screen transitions; top HUD bar stays inside the canvas (`46 px` tall).
+- On transitions focus moves to the primary button, falling back to the panel during play and timed transitions. Enter activates the focused button.
+- The in-canvas HUD below the title screen is 46 px tall. Two pips show remaining hits per life. The keyboard guide sits below the canvas.
 
 ## Acceptance
 

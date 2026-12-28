@@ -93,7 +93,7 @@ export interface StageData {
   readonly rows: number;
   readonly grid: TileKind[][];
   readonly cratePayloads: Map<string, PowerUpKind>;
-  readonly playerStart: { readonly x: number; readonly y: number };
+  readonly playerStart: { readonly x: number; readonly feetY: number };
   readonly goalRect: Rect;
   readonly enemies: readonly EnemySpawn[];
   readonly powerUps: readonly PowerUpSpawn[];
@@ -146,6 +146,7 @@ export type Events = {
   "powerups:step": { type: "powerups:step" };
   "projectiles:step": { type: "projectiles:step" };
   "collisions:collect": { type: "collisions:collect" };
+  "collisions:shots": { type: "collisions:shots" };
   "collisions:resolve": { type: "collisions:resolve" };
   "game:start": { type: "game:start" };
   "game:pause": { type: "game:pause" };
@@ -172,7 +173,7 @@ export type Events = {
   "player:sizeChanged": { type: "player:sizeChanged"; size: PlayerSize };
   "player:weaponChanged": { type: "player:weaponChanged"; weapon: WeaponType };
   "player:died": { type: "player:died" };
-  "player:respawn": { type: "player:respawn"; x: number; y: number };
+  "player:respawn": { type: "player:respawn"; x: number; feetY: number };
   "powerup:spawn": {
     type: "powerup:spawn";
     kind: PowerUpKind;
